@@ -3,8 +3,10 @@
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 
-interface ProgressRingProps {
-  percentage: number;
+export interface ProgressRingProps {
+  /** percentage 0-100. Accepts both `percentage` and `value` as alias */
+  percentage?: number;
+  value?: number;
   size?: number;
   strokeWidth?: number;
   color?: string;
@@ -12,10 +14,12 @@ interface ProgressRingProps {
   showLabel?: boolean;
   labelClassName?: string;
   className?: string;
+  children?: React.ReactNode;
 }
 
 export function ProgressRing({
   percentage,
+  value,
   size = 80,
   strokeWidth = 6,
   color = "var(--primary)",
@@ -23,11 +27,13 @@ export function ProgressRing({
   showLabel = true,
   labelClassName,
   className,
+  children,
 }: ProgressRingProps) {
+  const pct = percentage ?? value ?? 0;
   const circleRef = useRef<SVGCircleElement>(null);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (Math.min(percentage, 100) / 100) * circumference;
+  const offset = circumference - (Math.min(pct, 100) / 100) * circumference;
 
   useEffect(() => {
     const circle = circleRef.current;
@@ -73,18 +79,15 @@ export function ProgressRing({
           strokeDashoffset={circumference}
         />
       </svg>
-      {showLabel && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span
-            className={
-              labelClassName ||
-              "text-sm font-bold text-[var(--text-primary)]"
-            }
-          >
-            {Math.round(percentage)}%
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        {children ? (
+          children
+        ) : showLabel ? (
+          <span className={labelClassName || "text-sm font-bold text-[var(--text-primary)]"}>
+            {Math.round(pct)}%
           </span>
-        </div>
-      )}
+        ) : null}
+      </div>
     </div>
   );
 }

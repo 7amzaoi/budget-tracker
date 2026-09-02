@@ -8,7 +8,6 @@ interface KpiCardProps {
   label: string;
   value: number;
   prefix?: string;
-  /** @deprecated not currently used */
   suffix?: string;
   change?: number; // percentage
   changeLabel?: string;
@@ -24,7 +23,7 @@ export function KpiCard({
   label,
   value,
   prefix = "$",
-  suffix: _suffix,
+  suffix = "",
   change,
   changeLabel = "vs last month",
   icon: Icon,
@@ -38,7 +37,7 @@ export function KpiCard({
 
   const formatValue = (v: number) => {
     if (format === "percent") return `${v}%`;
-    if (format === "number") return v.toLocaleString("en-US");
+    if (format === "number") return `${v.toLocaleString("en-US")}${suffix}`;
     return `${prefix}${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 

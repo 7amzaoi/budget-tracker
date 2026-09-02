@@ -1,0 +1,433 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  ArrowDownCircle, ArrowUpCircle, TrendingUp, Percent, ChevronDown,
+  Download, ArrowRight,
+  Utensils, Car, ShoppingBag, Zap, Music, Heart, Coffee, Plane,
+  DollarSign, MoreHorizontal, Lightbulb,
+} from "lucide-react";
+import {
+  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart,
+} from "recharts";
+import { TopBar } from "@/components/layout/topbar";
+import { KpiCard } from "@/components/shared/kpi-card";
+import { StaggerGrid } from "@/components/motion/card-reveal";
+import { categories, chartPalette } from "@/lib/tokens";
+import type { Database } from "@/lib/supabase/types";
+
+type Transaction = Database["public"]["Tables"]["transactions"]["Row"];
+
+interface AnalyticsClientProps {
+  monthTransactions: Transaction[];
+  allTransactions: Transaction[];
+  currentMonth: string;
+}
+
+const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement> & { strokeWidth?: number }>> = {
+  "food-dining": Utensils,
+  "transportation": Car,
+  "shopping": ShoppingBag,
+  "bills-utilities": Zap,
+  "entertainment": Music,
+  "health-fitness": Heart,
+  "cafe-restaurants": Coffee,
+  "travel": Plane,
+  "investments": TrendingUp,
+  "income": DollarSign,
+  "others": MoreHorizontal,
+};
+
+export function AnalyticsClient({ monthTransactions, allTransactions, currentMonth }: AnalyticsClientProps) {
+  // KPI calculations
+  const totalIncome = monthTransactions.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
+  const totalExpenses = monthTransactions.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
+  const netSavings = totalIncome - totalExpenses;
+  const savingsRate = totalIncome > 0 ? Math.round((netSavings / totalIncome) * 100) : 0;
+
+  // Income vs Expenses daily chart data
+  const dailyData = useMemo(() => {
+    const days: Record<string, { date: string; income: number; expense: number }> = {};
+    monthTransactions.forEach((t) => {
+      const day = t.date.slice(0, 10);
+      if (!days[day]) days[day] = { date: day, income: 0, expense: 0 };
+      if (t.direction === "income") days[day].income += Number(t.amount);
+      else days[day].expense += Number(t.amount);
+    });
+    return Object.values(days).sort((a, b) => a.date.localeCompare(b.date)).map((d) => ({
+      ...d,
+      label: new Date(d.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    }));
+  }, [monthTransactions]);
+
+  // Spending by category donut
+  const categoryData = useMemo(() => {
+    const map: Record<string, number> = {};
+    monthTransactions.filter((t) => t.direction === "expense").forEach((t) => {
+      map[t.category] = (map[t.category] || 0) + Number(t.amount);
+    });
+    return Object.entries(map)
+      .map(([cat, amount]) => ({
+        name: categories[cat as keyof typeof categories]?.label || cat,
+        value: amount,
+        color: categories[cat as keyof typeof categories]?.color || "#9CA3AF",
+        pct: totalExpenses > 0 ? ((amount / totalExpenses) * 100).toFixed(1) : "0",
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [monthTransactions, totalExpenses]);
+
+  // Monthly spending bar chart (last 6 months)
+  const monthlyData = useMemo(() => {
+    const map: Record<string, number> = {};
+    allTransactions.filter((t) => t.direction === "expense").forEach((t) => {
+      const month = t.date.slice(0, 7);
+      map[month] = (map[month] || 0) + Number(t.amount);
+    });
+    return Object.entries(map)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-6)
+      .map(([month, amount]) => ({
+        month: new Date(month + "-01").toLocaleDateString("en-US", { month: "short" }),
+        amount,
+        isCurrent: month === currentMonth,
+      }));
+  }, [allTransactions, currentMonth]);
+
+  // Cash flow chart data
+  const cashFlowData = useMemo(() => {
+    const days: Record<string, { date: string; income: number; expenses: number; net: number }> = {};
+    monthTransactions.forEach((t) => {
+      const day = t.date.slice(0, 10);
+      if (!days[day]) days[day] = { date: day, income: 0, expenses: 0, net: 0 };
+      if (t.direction === "income") days[day].income += Number(t.amount);
+      else days[day].expenses += Number(t.amount);
+    });
+    return Object.values(days).sort((a, b) => a.date.localeCompare(b.date)).map((d) => ({
+      ...d,
+      net: d.income - d.expenses,
+      label: new Date(d.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    }));
+  }, [monthTransactions]);
+
+  // Top spending categories horizontal bars
+  const topCategories = categoryData.slice(0, 5);
+  const maxCatAmount = topCategories.length > 0 ? topCategories[0].value : 1;
+
+  // Top merchants
+  const topMerchants = useMemo(() => {
+    const map: Record<string, { amount: number; category: string }> = {};
+    monthTransactions.filter((t) => t.direction === "expense").forEach((t) => {
+      if (!map[t.merchant]) map[t.merchant] = { amount: 0, category: t.category };
+      map[t.merchant].amount += Number(t.amount);
+    });
+    return Object.entries(map)
+      .map(([name, data]) => ({ name, ...data }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5);
+  }, [monthTransactions]);
+
+  // Avg daily spend
+  const daysInMonth = dailyData.length || 1;
+  const avgDailySpend = totalExpenses / daysInMonth;
+
+  const monthLabel = new Date(currentMonth + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  return (
+    <div className="min-h-screen">
+      <TopBar
+        title="Analytics"
+        subtitle="Gain insights into your finances and make smarter decisions."
+        showAddTransaction={false}
+        actions={
+          <div className="flex items-center gap-3">
+            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
+              <span>{monthLabel}</span>
+              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+            </button>
+            <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium">
+              <Download className="h-4 w-4" />
+              Export Report
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </button>
+          </div>
+        }
+      />
+
+      <div className="p-6 space-y-6">
+        {/* KPI Cards */}
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <KpiCard label="Total Income" value={totalIncome} change={12.4} changeLabel="vs last month" icon={ArrowDownCircle} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
+          <KpiCard label="Total Expenses" value={totalExpenses} change={-6.3} changeLabel="vs last month" icon={ArrowUpCircle} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
+          <KpiCard label="Net Savings" value={netSavings} change={18.7} changeLabel="vs last month" icon={TrendingUp} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
+          <KpiCard label="Savings Rate" value={savingsRate} format="number" prefix="" change={3.6} changeLabel="vs last month" icon={Percent} iconColor="#6C5CE7" iconBg="rgba(108,92,231,0.12)" suffix="%" />
+        </StaggerGrid>
+
+        {/* Row: Income vs Expenses + Spending by Category */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
+          {/* Income vs Expenses Line Chart */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">Income vs Expenses</h3>
+                <div className="flex items-center gap-4 mt-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6]" />
+                    <span className="text-xs text-[var(--text-muted)]">Income ${totalIncome.toLocaleString()}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#E74C3C]" />
+                    <span className="text-xs text-[var(--text-muted)]">Expenses ${totalExpenses.toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                Daily <ChevronDown className="h-3 w-3" />
+              </button>
+            </div>
+            <ResponsiveContainer width="100%" height={260}>
+              <AreaChart data={dailyData}>
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
+                <Area type="monotone" dataKey="income" stroke="#3B82F6" fill="rgba(59,130,246,0.1)" strokeWidth={2} dot={false} />
+                <Area type="monotone" dataKey="expense" stroke="#E74C3C" fill="rgba(231,76,60,0.1)" strokeWidth={2} dot={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Spending by Category Donut */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Spending by Category</h3>
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <ResponsiveContainer width={150} height={150}>
+                  <PieChart>
+                    <Pie
+                      data={categoryData}
+                      cx="50%" cy="50%"
+                      innerRadius={45} outerRadius={70}
+                      dataKey="value" strokeWidth={0}
+                    >
+                      {categoryData.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-lg font-bold text-[var(--text-primary)]">${totalExpenses.toLocaleString()}</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">Total Expenses</span>
+                </div>
+              </div>
+              <div className="space-y-2 flex-1">
+                {categoryData.map((item) => (
+                  <div key={item.name} className="flex items-center gap-2 text-xs">
+                    <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <span className="text-[var(--text-secondary)] flex-1">{item.name}</span>
+                    <span className="text-[var(--text-muted)]">{item.pct}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+              View full breakdown <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Row: Monthly Spending + Cash Flow + Top Spending Categories */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Monthly Spending */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">Monthly Spending</h3>
+              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                This Year <ChevronDown className="h-3 w-3" />
+              </button>
+            </div>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={monthlyData}>
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
+                <Bar dataKey="amount" radius={[4, 4, 0, 0]}>
+                  {monthlyData.map((entry, i) => (
+                    <Cell key={i} fill={entry.isCurrent ? "#6C5CE7" : "#E5E7EB"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Cash Flow */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">Cash Flow</h3>
+              <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#3B82F6]" /> Income</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#E74C3C]" /> Expenses</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#00B894]" /> Net</span>
+              </div>
+            </div>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={cashFlowData}>
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} />
+                <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
+                <Bar dataKey="income" fill="#3B82F6" radius={[2, 2, 0, 0]} barSize={8} />
+                <Bar dataKey="expenses" fill="#E74C3C" radius={[2, 2, 0, 0]} barSize={8} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Top Spending Categories */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">Top Spending Categories</h3>
+              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                Amount <ChevronDown className="h-3 w-3" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              {topCategories.map((item) => {
+                const catKey = Object.entries(categories).find(([, v]) => v.label === item.name)?.[0];
+                const IconComp = catKey ? (categoryIcons[catKey] || MoreHorizontal) : MoreHorizontal;
+                const barWidth = (item.value / maxCatAmount) * 100;
+
+                return (
+                  <div key={item.name} className="flex items-center gap-3">
+                    <IconComp className="h-4 w-4 shrink-0" style={{ color: item.color }} strokeWidth={1.75} />
+                    <span className="text-sm text-[var(--text-primary)] w-28 shrink-0">{item.name}</span>
+                    <div className="flex-1 h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${barWidth}%`, backgroundColor: item.color }} />
+                    </div>
+                    <span className="text-sm font-semibold text-[var(--text-primary)] w-20 text-end">
+                      ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+              View all categories <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Row: Top Merchants + Spending Trends + Financial Insights */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Top Merchants */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">Top Merchants</h3>
+              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                This Month <ChevronDown className="h-3 w-3" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              {topMerchants.map((m, i) => {
+                const cat = categories[m.category as keyof typeof categories];
+                return (
+                  <div key={m.name} className="flex items-center gap-3">
+                    <span className="text-sm font-medium text-[var(--text-muted)] w-4">{i + 1}</span>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--secondary)] text-xs font-bold text-[var(--text-primary)] shrink-0">
+                      {m.name.charAt(0)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-[var(--text-primary)] truncate">{m.name}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{cat?.label || m.category}</p>
+                    </div>
+                    <span className="text-sm font-semibold text-[var(--text-primary)]">
+                      ${m.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+              View all merchants <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Spending Trends */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">Spending Trends</h3>
+              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                This Month <ChevronDown className="h-3 w-3" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-4 mb-4">
+              <div>
+                <p className="text-xs text-[var(--text-muted)]">Average Daily Spend</p>
+                <p className="text-xl font-bold text-[var(--text-primary)]">${avgDailySpend.toFixed(2)}</p>
+                <p className="text-xs text-[var(--income)]">vs last month</p>
+              </div>
+              <div className="rounded-lg bg-[var(--secondary)] p-3">
+                <p className="text-xs text-[var(--text-muted)]">Largest Expense</p>
+                <p className="text-sm font-semibold text-[var(--text-primary)] mt-1">
+                  {monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.merchant || "N/A"}
+                </p>
+                <p className="text-lg font-bold text-[var(--text-primary)]">
+                  ${Number(monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+            <div className="rounded-lg bg-[var(--secondary)] p-3">
+              <p className="text-sm text-[var(--text-secondary)]">
+                You&apos;re spending {totalExpenses > 0 ? "8%" : "0%"} less compared to the previous 31 days.
+              </p>
+              <button className="flex items-center gap-1 mt-2 text-sm font-medium text-[var(--primary)] hover:underline">
+                View trend analysis <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Financial Insights */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Financial Insights</h3>
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 group cursor-pointer">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)]/10 shrink-0">
+                  <Utensils className="h-4 w-4 text-[var(--primary)]" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-[var(--text-primary)]">You spent 8% less on dining this month.</p>
+                  <p className="text-xs text-[var(--text-muted)]">Great job keeping your dining expenses in check!</p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
+              </div>
+              <div className="flex items-start gap-3 group cursor-pointer">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(231,76,60,0.1)" }}>
+                  <Car className="h-4 w-4 text-[var(--expense)]" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-[var(--text-primary)]">Transportation spending increased by 14%.</p>
+                  <p className="text-xs text-[var(--text-muted)]">You spent more on transport than last month.</p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
+              </div>
+              <div className="flex items-start gap-3 group cursor-pointer">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(0,184,148,0.1)" }}>
+                  <Percent className="h-4 w-4 text-[var(--income)]" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-[var(--text-primary)]">Your savings rate is {savingsRate}%.</p>
+                  <p className="text-xs text-[var(--text-muted)]">You saved ${netSavings.toLocaleString()} out of ${totalIncome.toLocaleString()} earned.</p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
+              </div>
+            </div>
+            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+              View all insights <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
