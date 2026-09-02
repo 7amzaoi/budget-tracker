@@ -1,0 +1,365 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  Plus, MoreVertical, Eye, EyeOff, ArrowUpRight, ArrowDownRight,
+  Wallet, CreditCard, Landmark, Banknote, PiggyBank, TrendingUp,
+  ArrowRight, ChevronDown, Send, ArrowDownCircle, ArrowUpCircle,
+  RefreshCw,
+} from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { TopBar } from "@/components/layout/topbar";
+import { KpiCard } from "@/components/shared/kpi-card";
+import { AnimatedCounter } from "@/components/motion/animated-counter";
+import { StaggerGrid } from "@/components/motion/card-reveal";
+import { cn } from "@/lib/utils";
+import type { Database } from "@/lib/supabase/types";
+
+type Account = Database["public"]["Tables"]["accounts"]["Row"];
+type Transaction = Database["public"]["Tables"]["transactions"]["Row"];
+
+interface WalletClientProps {
+  accounts: Account[];
+  transactions: Transaction[];
+}
+
+const accountIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement> & { strokeWidth?: number }>> = {
+  checking: Landmark,
+  savings: PiggyBank,
+  credit_card: CreditCard,
+  cash: Banknote,
+  investment: TrendingUp,
+};
+
+const accountColors: Record<string, string> = {
+  checking: "#3B82F6",
+  savings: "#00B894",
+  credit_card: "#E74C3C",
+  cash: "#F59E0B",
+  investment: "#6C5CE7",
+};
+
+export function WalletClient({ accounts, transactions }: WalletClientProps) {
+  const totalBalance = accounts.reduce((s, a) => s + Number(a.balance), 0);
+  const monthIncome = transactions.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
+  const monthExpenses = transactions.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
+
+  // Balance distribution donut
+  const balanceData = useMemo(() => {
+    return accounts
+      .filter((a) => Number(a.balance) > 0)
+      .map((a) => ({
+        name: a.name,
+        value: Number(a.balance),
+        color: accountColors[a.type] || "#9CA3AF",
+      }));
+  }, [accounts]);
+
+  // Recent transactions
+  const recentTxns = transactions.slice(0, 8);
+
+  // Quick actions
+  const quickActions = [
+    { label: "Send Money", icon: Send, color: "#6C5CE7" },
+    { label: "Receive", icon: ArrowDownCircle, color: "#00B894" },
+    { label: "Transfer", icon: RefreshCw, color: "#3B82F6" },
+    { label: "Pay Bills", icon: CreditCard, color: "#F59E0B" },
+  ];
+
+  return (
+    <div className="min-h-screen">
+      <TopBar
+        title="Wallet"
+        subtitle="Manage your accounts and cards"
+        showAddTransaction={false}
+        actions={
+          <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+            <Plus className="h-4 w-4" />
+            Add Account
+          </button>
+        }
+      />
+
+      <div className="p-6 space-y-6">
+        {/* Total Balance Card */}
+        <div className="rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[#8B7CF7] p-6 text-white" style={{ boxShadow: "0 8px 32px rgba(108,92,231,0.25)" }}>
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-sm text-white/70">Total Balance</p>
+            <button className="text-white/60 hover:text-white/90 transition-colors">
+              <Eye className="h-4 w-4" />
+            </button>
+          </div>
+          <p className="text-4xl font-bold tracking-tight">
+            $<AnimatedCounter value={totalBalance} />
+          </p>
+          <div className="flex items-center gap-6 mt-4">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
+                <ArrowDownRight className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs text-white/60">Income</p>
+                <p className="text-sm font-semibold">${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
+                <ArrowUpRight className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs text-white/60">Expenses</p>
+                <p className="text-sm font-semibold">${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-4 gap-4">
+          {quickActions.map((action) => (
+            <button
+              key={action.label}
+              className="flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 hover:border-[var(--primary)]/30 hover:shadow-sm transition-all"
+            >
+              <div
+                className="flex h-11 w-11 items-center justify-center rounded-xl"
+                style={{ backgroundColor: action.color + "15" }}
+              >
+                <action.icon className="h-5 w-5" style={{ color: action.color }} strokeWidth={1.75} />
+              </div>
+              <span className="text-xs font-medium text-[var(--text-primary)]">{action.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
+          {/* Main Content */}
+          <div className="space-y-6">
+            {/* Account Cards */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Your Accounts</h2>
+                <button className="text-sm font-medium text-[var(--primary)] hover:underline flex items-center gap-1">
+                  Manage <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {accounts.map((account) => {
+                  const IconComp = accountIcons[account.type] || Wallet;
+                  const color = accountColors[account.type] || "#9CA3AF";
+                  const balance = Number(account.balance);
+
+                  return (
+                    <div
+                      key={account.id}
+                      className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 transition-all group"
+                      style={{ boxShadow: "var(--shadow-card)" }}
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="flex h-11 w-11 items-center justify-center rounded-xl"
+                            style={{ backgroundColor: color + "15" }}
+                          >
+                            <IconComp className="h-5 w-5" style={{ color }} strokeWidth={1.75} />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-[var(--text-primary)]">{account.name}</p>
+                            <p className="text-xs text-[var(--text-muted)]">
+                              {account.institution} {account.last4 ? `•••• ${account.last4}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <button className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
+                          <MoreVertical className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-end justify-between">
+                        <div>
+                          <p className="text-xs text-[var(--text-muted)] mb-0.5">Balance</p>
+                          <p className={cn(
+                            "text-xl font-bold tabular-nums",
+                            account.type === "credit_card" ? "text-[var(--expense)]" : "text-[var(--text-primary)]"
+                          )}>
+                            {account.type === "credit_card" ? "-" : ""}${Math.abs(balance).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          </p>
+                        </div>
+                        <span className={cn(
+                          "text-xs font-medium rounded-full px-2.5 py-0.5",
+                          account.is_connected
+                            ? "bg-[var(--income-bg)] text-[var(--income)]"
+                            : "bg-[var(--secondary)] text-[var(--text-muted)]"
+                        )}>
+                          {account.is_connected ? "Connected" : "Manual"}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Add Account Card */}
+                <button className="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--bg-card)]/50 p-5 flex flex-col items-center justify-center gap-2 min-h-[140px] hover:border-[var(--primary)]/40 hover:bg-[var(--accent)] transition-all">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent)]">
+                    <Plus className="h-5 w-5 text-[var(--primary)]" />
+                  </div>
+                  <span className="text-sm font-medium text-[var(--primary)]">Add New Account</span>
+                </button>
+              </StaggerGrid>
+            </div>
+
+            {/* Recent Transactions */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">Recent Transactions</h3>
+                <button className="text-sm font-medium text-[var(--primary)] hover:underline flex items-center gap-1">
+                  View all <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="space-y-3">
+                {recentTxns.map((txn) => {
+                  const isIncome = txn.direction === "income";
+                  const account = accounts.find((a) => a.id === txn.account_id);
+                  return (
+                    <div key={txn.id} className="flex items-center gap-3 py-1">
+                      <div className={cn(
+                        "flex h-9 w-9 items-center justify-center rounded-full shrink-0",
+                        isIncome ? "bg-[var(--income)]/10" : "bg-[var(--expense)]/10"
+                      )}>
+                        {isIncome
+                          ? <ArrowDownCircle className="h-4 w-4 text-[var(--income)]" />
+                          : <ArrowUpCircle className="h-4 w-4 text-[var(--expense)]" />
+                        }
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">{txn.merchant}</p>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          {account?.name || ""} · {new Date(txn.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                        </p>
+                      </div>
+                      <span className={cn(
+                        "text-sm font-semibold tabular-nums",
+                        isIncome ? "text-[var(--income)]" : "text-[var(--text-primary)]"
+                      )}>
+                        {isIncome ? "+" : "-"}${Number(txn.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  );
+                })}
+                {recentTxns.length === 0 && (
+                  <p className="text-sm text-[var(--text-muted)] text-center py-6">No transactions this month</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Sidebar */}
+          <div className="space-y-6">
+            {/* Balance Distribution */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Balance Distribution</h3>
+              {balanceData.length > 0 ? (
+                <>
+                  <div className="flex justify-center">
+                    <div className="relative">
+                      <ResponsiveContainer width={160} height={160}>
+                        <PieChart>
+                          <Pie data={balanceData} cx="50%" cy="50%" innerRadius={48} outerRadius={72} dataKey="value" strokeWidth={0}>
+                            {balanceData.map((entry, i) => (
+                              <Cell key={i} fill={entry.color} />
+                            ))}
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-sm font-bold text-[var(--text-primary)]">{accounts.length}</span>
+                        <span className="text-[10px] text-[var(--text-muted)]">Accounts</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2.5 mt-4">
+                    {balanceData.map((item) => (
+                      <div key={item.name} className="flex items-center gap-2 text-xs">
+                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-[var(--text-secondary)] flex-1">{item.name}</span>
+                        <span className="font-medium text-[var(--text-primary)]">
+                          ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-[var(--text-muted)] text-center py-6">No accounts with balance</p>
+              )}
+            </div>
+
+            {/* Monthly Summary */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">This Month</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--income)]/10">
+                      <ArrowDownCircle className="h-4 w-4 text-[var(--income)]" />
+                    </div>
+                    <span className="text-sm text-[var(--text-secondary)]">Income</span>
+                  </div>
+                  <span className="text-sm font-semibold text-[var(--income)]">
+                    +${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--expense)]/10">
+                      <ArrowUpCircle className="h-4 w-4 text-[var(--expense)]" />
+                    </div>
+                    <span className="text-sm text-[var(--text-secondary)]">Expenses</span>
+                  </div>
+                  <span className="text-sm font-semibold text-[var(--expense)]">
+                    -${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="border-t border-[var(--border)] pt-3 flex items-center justify-between">
+                  <span className="text-sm font-medium text-[var(--text-primary)]">Net</span>
+                  <span className={cn(
+                    "text-sm font-bold",
+                    monthIncome - monthExpenses >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
+                  )}>
+                    ${(monthIncome - monthExpenses).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Account Types */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Account Types</h3>
+              <div className="space-y-3">
+                {Object.entries(
+                  accounts.reduce((acc, a) => {
+                    acc[a.type] = (acc[a.type] || 0) + 1;
+                    return acc;
+                  }, {} as Record<string, number>)
+                ).map(([type, count]) => {
+                  const IconComp = accountIcons[type] || Wallet;
+                  const color = accountColors[type] || "#9CA3AF";
+                  const typeLabel = type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+                  return (
+                    <div key={type} className="flex items-center gap-3">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: color + "15" }}>
+                        <IconComp className="h-4 w-4" style={{ color }} strokeWidth={1.75} />
+                      </div>
+                      <span className="text-sm text-[var(--text-secondary)] flex-1">{typeLabel}</span>
+                      <span className="text-sm font-medium text-[var(--text-primary)]">{count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
