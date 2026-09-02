@@ -1,0 +1,426 @@
+"use client";
+
+import { useMemo } from "react";
+import {
+  Plus, MoreVertical, Calendar, DollarSign, TrendingDown, Percent,
+  ArrowRight, ChevronDown, CreditCard, Banknote, Home, Car,
+  GraduationCap, FileText, ArrowDown, AlertTriangle, CheckCircle2,
+  Target, Zap, BarChart3,
+} from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
+  PieChart, Pie,
+} from "recharts";
+import { TopBar } from "@/components/layout/topbar";
+import { KpiCard } from "@/components/shared/kpi-card";
+import { ProgressRing } from "@/components/shared/progress-ring";
+import { StaggerGrid } from "@/components/motion/card-reveal";
+import { debtTypes } from "@/lib/tokens";
+import { cn } from "@/lib/utils";
+import type { Database } from "@/lib/supabase/types";
+
+type Debt = Database["public"]["Tables"]["debts"]["Row"];
+type DebtPayment = Database["public"]["Tables"]["debt_payments"]["Row"];
+
+interface DebtsClientProps {
+  debts: Debt[];
+  payments: DebtPayment[];
+}
+
+const debtIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement> & { strokeWidth?: number }>> = {
+  "credit-card": CreditCard,
+  "personal-loan": Banknote,
+  "mortgage": Home,
+  "auto-loan": Car,
+  "student-loan": GraduationCap,
+  "other": FileText,
+};
+
+export function DebtsClient({ debts, payments }: DebtsClientProps) {
+  // Enrich debts
+  const enrichedDebts = useMemo(() => {
+    return debts.map((d) => {
+      const original = Number(d.original_balance);
+      const current = Number(d.current_balance);
+      const paid = original - current;
+      const pct = original > 0 ? Math.round((paid / original) * 100) : 0;
+      const debtType = debtTypes[d.type as keyof typeof debtTypes];
+      return { ...d, original, current, paid, pct, debtType };
+    });
+  }, [debts]);
+
+  // Summary KPIs
+  const totalDebt = enrichedDebts.reduce((s, d) => s + d.current, 0);
+  const totalOriginal = enrichedDebts.reduce((s, d) => s + d.original, 0);
+  const totalPaid = totalOriginal - totalDebt;
+  const totalMinPayment = enrichedDebts.filter((d) => d.status === "active").reduce((s, d) => s + Number(d.minimum_payment), 0);
+  const avgInterest = enrichedDebts.length > 0
+    ? enrichedDebts.reduce((s, d) => s + Number(d.interest_rate), 0) / enrichedDebts.length
+    : 0;
+  const activeDebts = enrichedDebts.filter((d) => d.status === "active").length;
+  const paidOffDebts = enrichedDebts.filter((d) => d.status === "paid_off").length;
+  const overallPct = totalOriginal > 0 ? Math.round((totalPaid / totalOriginal) * 100) : 0;
+
+  // Debt by type donut
+  const debtByType = useMemo(() => {
+    const map: Record<string, number> = {};
+    enrichedDebts.forEach((d) => {
+      const label = d.debtType?.label || d.type;
+      map[label] = (map[label] || 0) + d.current;
+    });
+    return Object.entries(map).map(([name, value]) => {
+      const typeKey = Object.entries(debtTypes).find(([, v]) => v.label === name)?.[0];
+      return { name, value, color: typeKey ? debtTypes[typeKey as keyof typeof debtTypes].color : "#9CA3AF" };
+    });
+  }, [enrichedDebts]);
+
+  // Monthly payment breakdown bar chart
+  const paymentByDebt = useMemo(() => {
+    return enrichedDebts.filter((d) => d.status === "active").map((d) => ({
+      name: d.name.length > 12 ? d.name.slice(0, 12) + "..." : d.name,
+      amount: Number(d.minimum_payment),
+      color: d.debtType?.color || "#9CA3AF",
+    }));
+  }, [enrichedDebts]);
+
+  // Recent payments with debt name
+  const recentPayments = payments.slice(0, 6).map((p) => {
+    const debt = debts.find((d) => d.id === p.debt_id);
+    return { ...p, debtName: debt?.name || "Unknown", debtType: debt?.type || "other" };
+  });
+
+  // Payoff strategy - sort by interest rate (avalanche) or balance (snowball)
+  const avalancheOrder = [...enrichedDebts].filter((d) => d.status === "active").sort((a, b) => Number(b.interest_rate) - Number(a.interest_rate));
+  const snowballOrder = [...enrichedDebts].filter((d) => d.status === "active").sort((a, b) => a.current - b.current);
+
+  return (
+    <div className="min-h-screen">
+      <TopBar
+        title="Debt Management"
+        subtitle="Track and pay off your debts strategically"
+        showAddTransaction={false}
+        actions={
+          <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+            <Plus className="h-4 w-4" />
+            Add New Debt
+          </button>
+        }
+      />
+
+      <div className="p-6 space-y-6">
+        {/* KPI Cards */}
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <KpiCard label="Total Debt" value={totalDebt} icon={TrendingDown} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
+          <KpiCard label="Monthly Payments" value={totalMinPayment} icon={Calendar} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
+          <KpiCard label="Avg Interest Rate" value={Number(avgInterest.toFixed(1))} format="number" prefix="" suffix="%" icon={Percent} iconColor="#F59E0B" iconBg="rgba(245,158,11,0.12)" />
+          <KpiCard label="Total Paid Off" value={totalPaid} icon={CheckCircle2} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
+        </StaggerGrid>
+
+        {/* Overall Progress Banner */}
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+          <div className="flex items-center gap-8">
+            <ProgressRing value={overallPct} size={100} strokeWidth={9} color="var(--income)">
+              <span className="text-xl font-bold text-[var(--text-primary)]">{overallPct}%</span>
+              <span className="text-[9px] text-[var(--text-muted)]">paid off</span>
+            </ProgressRing>
+            <div className="flex-1">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Debt Payoff Progress</h2>
+              <p className="text-sm text-[var(--text-secondary)] mt-1">
+                You&apos;ve paid off ${totalPaid.toLocaleString("en-US", { minimumFractionDigits: 2 })} of ${totalOriginal.toLocaleString("en-US", { minimumFractionDigits: 2 })} total debt.
+              </p>
+              <div className="mt-3 h-3 rounded-full bg-[var(--secondary)] overflow-hidden max-w-xl">
+                <div className="h-full rounded-full bg-[var(--income)] transition-all duration-700" style={{ width: `${overallPct}%` }} />
+              </div>
+              <div className="flex items-center gap-6 mt-3 text-xs text-[var(--text-muted)]">
+                <span>{activeDebts} active debts</span>
+                <span>{paidOffDebts} paid off</span>
+                <span className="text-[var(--income)]">${totalPaid.toLocaleString()} paid so far</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
+          {/* Main Content */}
+          <div className="space-y-6">
+            {/* Debt Cards */}
+            <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {enrichedDebts.map((debt) => {
+                const IconComp = debtIcons[debt.type] || FileText;
+                const color = debt.debtType?.color || "#9CA3AF";
+                const isActive = debt.status === "active";
+
+                return (
+                  <div
+                    key={debt.id}
+                    className={cn(
+                      "rounded-xl border bg-[var(--bg-card)] p-5 transition-all",
+                      isActive ? "border-[var(--border)] hover:border-[var(--primary)]/30" : "border-[var(--income)]/20 bg-[var(--income)]/3"
+                    )}
+                    style={{ boxShadow: "var(--shadow-card)" }}
+                  >
+                    {/* Header */}
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex h-10 w-10 items-center justify-center rounded-lg"
+                          style={{ backgroundColor: color + "1A" }}
+                        >
+                          <IconComp className="h-5 w-5" style={{ color }} strokeWidth={1.75} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">{debt.name}</p>
+                          <p className="text-xs text-[var(--text-muted)]">{debt.creditor}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={cn(
+                          "text-xs font-medium rounded-full px-2.5 py-0.5",
+                          debt.status === "paid_off" ? "bg-[var(--income-bg)] text-[var(--income)]" :
+                          debt.status === "delinquent" ? "bg-[var(--expense-bg)] text-[var(--expense)]" :
+                          "bg-[var(--info-bg)] text-[var(--info)]"
+                        )}>
+                          {debt.status === "paid_off" ? "Paid Off" : debt.status === "delinquent" ? "Overdue" : "Active"}
+                        </span>
+                        <button className="text-[var(--text-muted)]"><MoreVertical className="h-4 w-4" /></button>
+                      </div>
+                    </div>
+
+                    {/* Balance + Progress */}
+                    <div className="flex items-center gap-4 mb-4">
+                      <ProgressRing value={debt.pct} size={64} strokeWidth={6} color={debt.status === "paid_off" ? "var(--income)" : color}>
+                        <span className="text-xs font-bold text-[var(--text-primary)]">{debt.pct}%</span>
+                      </ProgressRing>
+                      <div className="flex-1 space-y-1.5">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-[var(--text-muted)]">Remaining</span>
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            ${debt.current.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-[var(--text-muted)]">Original</span>
+                          <span className="text-[var(--text-secondary)]">
+                            ${debt.original.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-[var(--text-muted)]">Interest</span>
+                          <span className="text-[var(--text-secondary)]">{Number(debt.interest_rate).toFixed(1)}%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+                      <div className="text-xs text-[var(--text-muted)]">
+                        <span>Min. payment: </span>
+                        <span className="font-medium text-[var(--text-primary)]">
+                          ${Number(debt.minimum_payment).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      {debt.due_day && (
+                        <div className="text-xs text-[var(--text-muted)] flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          Due day {debt.due_day}
+                        </div>
+                      )}
+                    </div>
+
+                    {isActive && (
+                      <button className="mt-3 w-full flex items-center justify-center gap-1.5 h-8 rounded-lg border border-[var(--primary)]/20 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors">
+                        <DollarSign className="h-3.5 w-3.5" />
+                        Make Payment
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+
+              {enrichedDebts.length === 0 && (
+                <div className="col-span-full py-12 text-center text-sm text-[var(--text-muted)]">
+                  No debts tracked. Click &quot;Add New Debt&quot; to get started.
+                </div>
+              )}
+            </StaggerGrid>
+
+            {/* Payoff Strategy */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-[var(--text-primary)]">Payoff Strategy</h2>
+                  <p className="text-sm text-[var(--text-muted)] mt-0.5">Choose a strategy to prioritize your debt payments</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* Avalanche Method */}
+                <div className="rounded-lg border border-[var(--border)] p-4 hover:border-[var(--primary)]/30 transition-colors">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--expense)]/10">
+                      <TrendingDown className="h-4 w-4 text-[var(--expense)]" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Avalanche Method</h3>
+                      <p className="text-xs text-[var(--text-muted)]">Highest interest first — saves the most money</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    {avalancheOrder.slice(0, 3).map((d, i) => (
+                      <div key={d.id} className="flex items-center gap-2 text-xs">
+                        <span className="text-[var(--text-muted)] w-4">{i + 1}.</span>
+                        <span className="text-[var(--text-primary)] flex-1">{d.name}</span>
+                        <span className="text-[var(--expense)] font-medium">{Number(d.interest_rate).toFixed(1)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Snowball Method */}
+                <div className="rounded-lg border border-[var(--border)] p-4 hover:border-[var(--primary)]/30 transition-colors">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--info)]/10">
+                      <Zap className="h-4 w-4 text-[var(--info)]" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">Snowball Method</h3>
+                      <p className="text-xs text-[var(--text-muted)]">Smallest balance first — builds momentum</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    {snowballOrder.slice(0, 3).map((d, i) => (
+                      <div key={d.id} className="flex items-center gap-2 text-xs">
+                        <span className="text-[var(--text-muted)] w-4">{i + 1}.</span>
+                        <span className="text-[var(--text-primary)] flex-1">{d.name}</span>
+                        <span className="text-[var(--info)] font-medium">${d.current.toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Sidebar */}
+          <div className="space-y-6">
+            {/* Debt Breakdown Donut */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Debt Breakdown</h3>
+              <div className="flex flex-col items-center">
+                <div className="relative">
+                  <ResponsiveContainer width={160} height={160}>
+                    <PieChart>
+                      <Pie data={debtByType} cx="50%" cy="50%" innerRadius={48} outerRadius={72} dataKey="value" strokeWidth={0}>
+                        {debtByType.map((entry, i) => (
+                          <Cell key={i} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-lg font-bold text-[var(--text-primary)]">${(totalDebt / 1000).toFixed(1)}K</span>
+                    <span className="text-[10px] text-[var(--text-muted)]">Total</span>
+                  </div>
+                </div>
+                <div className="space-y-2 mt-3 w-full">
+                  {debtByType.map((item) => (
+                    <div key={item.name} className="flex items-center gap-2 text-xs">
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                      <span className="text-[var(--text-secondary)] flex-1">{item.name}</span>
+                      <span className="font-medium text-[var(--text-primary)]">
+                        ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Monthly Payment Distribution */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Monthly Payments</h3>
+              {paymentByDebt.length > 0 ? (
+                <ResponsiveContainer width="100%" height={180}>
+                  <BarChart data={paymentByDebt} layout="vertical">
+                    <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} width={80} />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
+                    <Bar dataKey="amount" radius={[0, 4, 4, 0]} barSize={16}>
+                      {paymentByDebt.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <p className="text-sm text-[var(--text-muted)] text-center py-6">No active debts</p>
+              )}
+            </div>
+
+            {/* Recent Payments */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">Recent Payments</h3>
+                <button className="text-xs font-medium text-[var(--primary)] hover:underline">View all</button>
+              </div>
+              <div className="space-y-3">
+                {recentPayments.length > 0 ? recentPayments.map((p) => {
+                  const IconComp = debtIcons[p.debtType] || FileText;
+                  const color = debtTypes[p.debtType as keyof typeof debtTypes]?.color || "#9CA3AF";
+                  return (
+                    <div key={p.id} className="flex items-center gap-3">
+                      <div
+                        className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0"
+                        style={{ backgroundColor: color + "1A" }}
+                      >
+                        <IconComp className="h-4 w-4" style={{ color }} strokeWidth={1.75} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">{p.debtName}</p>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          {new Date(p.paid_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                        </p>
+                      </div>
+                      <span className="text-sm font-semibold text-[var(--income)]">
+                        -${Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  );
+                }) : (
+                  <p className="text-sm text-[var(--text-muted)] text-center py-4">No payments yet</p>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Tips */}
+            <div className="rounded-xl bg-gradient-to-br from-[var(--primary)] to-[#8B7CF7] p-5 text-white">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertTriangle className="h-4 w-4" />
+                <h3 className="text-sm font-semibold">Debt-Free Tips</h3>
+              </div>
+              <ul className="space-y-1.5 text-xs text-white/85">
+                <li className="flex items-start gap-1.5">
+                  <CheckCircle2 className="h-3 w-3 mt-0.5 shrink-0" />
+                  Pay more than the minimum when possible
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <CheckCircle2 className="h-3 w-3 mt-0.5 shrink-0" />
+                  Focus on high-interest debt first
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <CheckCircle2 className="h-3 w-3 mt-0.5 shrink-0" />
+                  Set up automatic payments to avoid late fees
+                </li>
+                <li className="flex items-start gap-1.5">
+                  <CheckCircle2 className="h-3 w-3 mt-0.5 shrink-0" />
+                  Consider debt consolidation for multiple debts
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
