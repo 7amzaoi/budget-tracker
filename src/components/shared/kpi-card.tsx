@@ -1,0 +1,97 @@
+"use client";
+
+import { cn } from "@/lib/utils";
+import { LucideIcon } from "lucide-react";
+import { AnimatedCounter } from "@/components/motion/animated-counter";
+
+interface KpiCardProps {
+  label: string;
+  value: number;
+  prefix?: string;
+  /** @deprecated not currently used */
+  suffix?: string;
+  change?: number; // percentage
+  changeLabel?: string;
+  icon: LucideIcon;
+  iconColor: string;
+  iconBg: string;
+  sparkline?: React.ReactNode;
+  format?: "currency" | "number" | "percent";
+  className?: string;
+}
+
+export function KpiCard({
+  label,
+  value,
+  prefix = "$",
+  suffix: _suffix,
+  change,
+  changeLabel = "vs last month",
+  icon: Icon,
+  iconColor,
+  iconBg,
+  sparkline,
+  format = "currency",
+  className,
+}: KpiCardProps) {
+  const isPositiveChange = change !== undefined && change >= 0;
+
+  const formatValue = (v: number) => {
+    if (format === "percent") return `${v}%`;
+    if (format === "number") return v.toLocaleString("en-US");
+    return `${prefix}${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
+  return (
+    <div
+      className={cn(
+        "rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 transition-shadow hover:shadow-[var(--shadow-card-hover)]",
+        className
+      )}
+      style={{ boxShadow: "var(--shadow-card)" }}
+    >
+      <div className="flex items-start gap-4">
+        {/* Icon */}
+        <div
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: iconBg }}
+        >
+          <Icon className="h-5 w-5" style={{ color: iconColor }} strokeWidth={1.75} />
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-[var(--text-secondary)]">{label}</p>
+          <p className="mt-1 text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+            <AnimatedCounter value={value} formatter={formatValue} />
+          </p>
+
+          {/* Change */}
+          {change !== undefined && (
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <span
+                className={cn(
+                  "inline-flex items-center text-xs font-medium",
+                  isPositiveChange ? "text-[var(--income)]" : "text-[var(--expense)]"
+                )}
+              >
+                <svg
+                  className={cn("h-3 w-3 me-0.5", !isPositiveChange && "rotate-180")}
+                  viewBox="0 0 12 12"
+                  fill="none"
+                >
+                  <path d="M6 2.5L9.5 6.5H2.5L6 2.5Z" fill="currentColor" />
+                </svg>
+                {Math.abs(change).toFixed(1)}%
+              </span>
+              <span className="text-xs text-[var(--text-muted)]">{changeLabel}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Sparkline */}
+      {sparkline && <div className="mt-3 h-10">{sparkline}</div>}
+    </div>
+  );
+}

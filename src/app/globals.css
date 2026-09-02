@@ -1,0 +1,198 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+
+  /* shadcn required mappings */
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* ── Budget Tracker Design Tokens ── */
+  --radius: 0.75rem;
+
+  /* shadcn overrides mapped to our design system */
+  --background: #F5F5FA;
+  --foreground: #111827;
+  --card: #FFFFFF;
+  --card-foreground: #111827;
+  --popover: #FFFFFF;
+  --popover-foreground: #111827;
+  --primary: #6C5CE7;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F0F0F5;
+  --secondary-foreground: #111827;
+  --muted: #F5F5FA;
+  --muted-foreground: #6B7280;
+  --accent: #EDE9FE;
+  --accent-foreground: #6C5CE7;
+  --destructive: #E74C3C;
+  --border: #E5E7EB;
+  --input: #E5E7EB;
+  --ring: #6C5CE7;
+
+  /* Chart palette */
+  --chart-1: #6C5CE7;
+  --chart-2: #3B82F6;
+  --chart-3: #00B894;
+  --chart-4: #F59E0B;
+  --chart-5: #E74C3C;
+
+  /* Sidebar */
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #6B7280;
+  --sidebar-primary: #6C5CE7;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EDE9FE;
+  --sidebar-accent-foreground: #6C5CE7;
+  --sidebar-border: #F0F0F5;
+  --sidebar-ring: #6C5CE7;
+
+  /* ── Custom tokens ── */
+  --bg-page: #F5F5FA;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FAFAFD;
+  --bg-sidebar: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --text-muted: #9CA3AF;
+
+  --income: #00B894;
+  --income-bg: #E6F9F3;
+  --expense: #E74C3C;
+  --expense-bg: #FDE8E6;
+  --warning: #F59E0B;
+  --warning-bg: #FEF3C7;
+  --info: #3B82F6;
+  --info-bg: #EBF2FE;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.dark {
+  --background: #0B0B12;
+  --foreground: #F1F1F6;
+  --card: #13131F;
+  --card-foreground: #F1F1F6;
+  --popover: #1E1E30;
+  --popover-foreground: #F1F1F6;
+  --primary: #7C6CF0;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1A1A2E;
+  --secondary-foreground: #F1F1F6;
+  --muted: #1A1A2E;
+  --muted-foreground: #8B8BA3;
+  --accent: #1E1A3A;
+  --accent-foreground: #7C6CF0;
+  --destructive: #FF6B6B;
+  --border: #1E1E30;
+  --input: #1E1E30;
+  --ring: #7C6CF0;
+
+  --chart-1: #7C6CF0;
+  --chart-2: #60A5FA;
+  --chart-3: #00D9A5;
+  --chart-4: #FBBF24;
+  --chart-5: #FF6B6B;
+
+  --sidebar: #0F0F1A;
+  --sidebar-foreground: #8B8BA3;
+  --sidebar-primary: #7C6CF0;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1E1A3A;
+  --sidebar-accent-foreground: #7C6CF0;
+  --sidebar-border: #16162A;
+  --sidebar-ring: #7C6CF0;
+
+  --bg-page: #0B0B12;
+  --bg-card: #13131F;
+  --bg-card-hover: #1A1A2E;
+  --bg-sidebar: #0F0F1A;
+  --bg-elevated: #1E1E30;
+
+  --text-primary: #F1F1F6;
+  --text-secondary: #8B8BA3;
+  --text-muted: #5A5A72;
+
+  --income: #00D9A5;
+  --income-bg: #0A2E24;
+  --expense: #FF6B6B;
+  --expense-bg: #2E0A0A;
+  --warning: #FBBF24;
+  --warning-bg: #2E2A0A;
+  --info: #60A5FA;
+  --info-bg: #0A1A2E;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ── Scrollbar styling ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+/* ── Utility classes ── */
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
