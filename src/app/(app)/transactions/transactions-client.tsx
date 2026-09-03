@@ -161,11 +161,28 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
   };
 
   // KPI values (this month)
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const now = new Date();
+  const currentMonth = now.toISOString().slice(0, 7);
+  const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevMonth = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, "0")}`;
+
   const thisMonthTxns = transactions.filter((t) => t.date.startsWith(currentMonth));
-  const totalIncome = thisMonthTxns.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
-  const totalExpenses = thisMonthTxns.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
+  const prevMonthTxns = transactions.filter((t) => t.date.startsWith(prevMonth));
+  const sumBy = (list: Transaction[], dir: "income" | "expense") =>
+    list.filter((t) => t.direction === dir).reduce((s, t) => s + Number(t.amount), 0);
+
+  const totalIncome = sumBy(thisMonthTxns, "income");
+  const totalExpenses = sumBy(thisMonthTxns, "expense");
   const netBalance = totalIncome - totalExpenses;
+
+  const prevIncome = sumBy(prevMonthTxns, "income");
+  const prevExpenses = sumBy(prevMonthTxns, "expense");
+  const prevNet = prevIncome - prevExpenses;
+
+  // Real month-over-month % change; undefined when there's no prior baseline
+  const pctChange = (cur: number, prev: number): number | undefined =>
+    prev === 0 ? undefined : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
+  const vsLast = t("analytics.vsLastMonth");
 
   return (
     <div className="min-h-screen">
@@ -257,8 +274,8 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
           <KpiCard
             label={t("transactions.totalIncome")}
             value={totalIncome}
-            change={12.4}
-            changeLabel="vs Apr 1 – Apr 30"
+            change={pctChange(totalIncome, prevIncome)}
+            changeLabel={vsLast}
             icon={ArrowDownCircle}
             iconColor="#00B894"
             iconBg="rgba(0,184,148,0.12)"
@@ -266,8 +283,8 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
           <KpiCard
             label={t("transactions.totalExpenses")}
             value={totalExpenses}
-            change={-6.3}
-            changeLabel="vs Apr 1 – Apr 30"
+            change={pctChange(totalExpenses, prevExpenses)}
+            changeLabel={vsLast}
             icon={ArrowUpCircle}
             iconColor="#E74C3C"
             iconBg="rgba(231,76,60,0.12)"
@@ -275,8 +292,8 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
           <KpiCard
             label={t("transactions.netBalance")}
             value={netBalance}
-            change={18.7}
-            changeLabel="vs Apr 1 – Apr 30"
+            change={pctChange(netBalance, prevNet)}
+            changeLabel={vsLast}
             icon={TrendingUp}
             iconColor="#3B82F6"
             iconBg="rgba(59,130,246,0.12)"
@@ -286,8 +303,8 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
             value={thisMonthTxns.length}
             format="number"
             prefix=""
-            change={8}
-            changeLabel={`${thisMonthTxns.length} transactions vs Apr 1 – Apr 30`}
+            change={pctChange(thisMonthTxns.length, prevMonthTxns.length)}
+            changeLabel={vsLast}
             icon={FileText}
             iconColor="#6C5CE7"
             iconBg="rgba(108,92,231,0.12)"

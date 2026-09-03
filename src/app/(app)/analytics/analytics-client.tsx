@@ -62,6 +62,18 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
   const netSavings = totalIncome - totalExpenses;
   const savingsRate = totalIncome > 0 ? Math.round((netSavings / totalIncome) * 100) : 0;
 
+  // Previous month for real month-over-month deltas
+  const [cy, cm] = currentMonth.split("-").map(Number);
+  const prevDate = new Date(cy, cm - 2, 1);
+  const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
+  const prevTxns = allTransactions.filter((t) => t.date.startsWith(prevMonth));
+  const prevIncome = prevTxns.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
+  const prevExpenses = prevTxns.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
+  const prevNet = prevIncome - prevExpenses;
+  const prevRate = prevIncome > 0 ? Math.round((prevNet / prevIncome) * 100) : 0;
+  const pctChange = (cur: number, prev: number): number | undefined =>
+    prev === 0 ? undefined : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
+
   // Income vs Expenses daily chart data
   const dailyData = useMemo(() => {
     const days: Record<string, { date: string; income: number; expense: number }> = {};
@@ -175,10 +187,10 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
       <div className="p-6 space-y-6">
         {/* KPI Cards */}
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KpiCard label={t("analytics.totalIncome")} value={totalIncome} change={12.4} changeLabel={t("analytics.vsLastMonth")} icon={ArrowDownCircle} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
-          <KpiCard label={t("analytics.totalExpenses")} value={totalExpenses} change={-6.3} changeLabel={t("analytics.vsLastMonth")} icon={ArrowUpCircle} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
-          <KpiCard label={t("analytics.netSavings")} value={netSavings} change={18.7} changeLabel={t("analytics.vsLastMonth")} icon={TrendingUp} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
-          <KpiCard label={t("analytics.savingsRate")} value={savingsRate} format="number" prefix="" change={3.6} changeLabel={t("analytics.vsLastMonth")} icon={Percent} iconColor="#6C5CE7" iconBg="rgba(108,92,231,0.12)" suffix="%" />
+          <KpiCard label={t("analytics.totalIncome")} value={totalIncome} change={pctChange(totalIncome, prevIncome)} changeLabel={t("analytics.vsLastMonth")} icon={ArrowDownCircle} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
+          <KpiCard label={t("analytics.totalExpenses")} value={totalExpenses} change={pctChange(totalExpenses, prevExpenses)} changeLabel={t("analytics.vsLastMonth")} icon={ArrowUpCircle} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
+          <KpiCard label={t("analytics.netSavings")} value={netSavings} change={pctChange(netSavings, prevNet)} changeLabel={t("analytics.vsLastMonth")} icon={TrendingUp} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
+          <KpiCard label={t("analytics.savingsRate")} value={savingsRate} format="number" prefix="" change={pctChange(savingsRate, prevRate)} changeLabel={t("analytics.vsLastMonth")} icon={Percent} iconColor="#6C5CE7" iconBg="rgba(108,92,231,0.12)" suffix="%" />
         </StaggerGrid>
 
         {/* Row: Income vs Expenses + Spending by Category */}

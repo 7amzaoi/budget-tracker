@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
 import {
   Wallet, ArrowDownCircle, ArrowUpCircle, TrendingUp,
@@ -17,7 +16,6 @@ import { TopBar } from "@/components/layout/topbar";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
-import { seedDemoData } from "@/lib/seed-data";
 import type { Database } from "@/lib/supabase/types";
 import type { LucideIcon } from "lucide-react";
 
@@ -52,15 +50,8 @@ export function DashboardClient({
   budgets,
   goals,
   accounts,
-  userId,
 }: DashboardProps) {
   const { t, locale } = useLocale();
-  // Seed demo data if empty
-  useEffect(() => {
-    if (transactions.length === 0) {
-      seedDemoData(userId).then(() => window.location.reload());
-    }
-  }, [transactions.length, userId]);
 
   // ── Computed Values ──
   const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance), 0);
@@ -132,7 +123,6 @@ export function DashboardClient({
           <KpiCard
             label={t("dashboard.totalBalance")}
             value={totalBalance}
-            change={8.6}
             icon={Wallet}
             iconColor="#6C5CE7"
             iconBg="rgba(108,92,231,0.12)"
@@ -140,7 +130,6 @@ export function DashboardClient({
           <KpiCard
             label={t("dashboard.monthlyIncome")}
             value={monthlyIncome}
-            change={12.4}
             icon={ArrowDownCircle}
             iconColor="#00B894"
             iconBg="rgba(0,184,148,0.12)"
@@ -148,7 +137,6 @@ export function DashboardClient({
           <KpiCard
             label={t("dashboard.monthlyExpenses")}
             value={monthlyExpenses}
-            change={-6.3}
             icon={ArrowUpCircle}
             iconColor="#E74C3C"
             iconBg="rgba(231,76,60,0.12)"
@@ -156,7 +144,6 @@ export function DashboardClient({
           <KpiCard
             label={t("dashboard.netBalance")}
             value={netBalance}
-            change={18.7}
             icon={TrendingUp}
             iconColor="#3B82F6"
             iconBg="rgba(59,130,246,0.12)"

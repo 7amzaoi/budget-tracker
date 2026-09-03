@@ -95,15 +95,28 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
     { name: t("goals.statusNotStarted"), value: notStarted || 1, color: "#9CA3AF" },
   ].filter((d) => d.value > 0);
 
-  // Savings overview mock line chart data (monthly)
+  // Savings overview — real cumulative contributions over the last 6 months
   const savingsOverview = useMemo(() => {
-    const months = ["Jan", "Feb", "Mar", "Apr", "May"];
-    let cumulative = 0;
-    return months.map((m, i) => {
-      cumulative += totalSaved / months.length + (i * 500);
-      return { month: m, amount: Math.round(cumulative) };
+    const now = new Date();
+    const months: string[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+    const byMonth: Record<string, number> = {};
+    contributions.forEach((c) => {
+      const m = c.contributed_at.slice(0, 7);
+      byMonth[m] = (byMonth[m] || 0) + Number(c.amount);
     });
-  }, [totalSaved]);
+    let cumulative = 0;
+    return months.map((m) => {
+      cumulative += byMonth[m] || 0;
+      return {
+        month: new Date(m + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short" }),
+        amount: Math.round(cumulative),
+      };
+    });
+  }, [contributions, locale]);
 
   // Recent activity from contributions
   const recentActivity = contributions.slice(0, 5).map((c) => {
