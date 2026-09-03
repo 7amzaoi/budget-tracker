@@ -159,7 +159,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                   <div
                     key={debt.id}
                     className={cn(
-                      "rounded-xl border bg-[var(--bg-card)] p-5 transition-all",
+                      "card-interactive rounded-xl border bg-[var(--bg-card)] p-5",
                       isActive ? "border-[var(--border)] hover:border-[var(--primary)]/30" : "border-[var(--income)]/20 bg-[var(--income)]/3"
                     )}
                     style={{ boxShadow: "var(--shadow-card)" }}

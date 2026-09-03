@@ -197,7 +197,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                 return (
                   <div
                     key={budget.id}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 transition-all"
+                    className="card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30"
                     style={{ boxShadow: "var(--shadow-card)" }}
                   >
                     {/* Header */}

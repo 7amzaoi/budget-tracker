@@ -208,7 +208,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
             {filteredData.length > 0 ? filteredData.map((data) => (
               <div
                 key={data.month}
-                className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 transition-all cursor-pointer"
+                className="card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 cursor-pointer"
                 style={{ boxShadow: "var(--shadow-card)" }}
               >
                 <div className="flex items-center justify-between">

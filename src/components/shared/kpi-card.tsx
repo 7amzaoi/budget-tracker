@@ -44,7 +44,7 @@ export function KpiCard({
   return (
     <div
       className={cn(
-        "rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 transition-shadow hover:shadow-[var(--shadow-card-hover)]",
+        "card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5",
         className
       )}
       style={{ boxShadow: "var(--shadow-card)" }}

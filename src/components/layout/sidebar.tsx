@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { gsap } from "gsap";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
@@ -58,6 +60,25 @@ interface SidebarProps {
 export function Sidebar({ user, onSignOut }: SidebarProps) {
   const pathname = usePathname();
   const t = useT();
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      gsap.set(el.children, { opacity: 1, x: 0 });
+      return;
+    }
+    const tween = gsap.fromTo(
+      el.children,
+      { opacity: 0, x: -12 },
+      { opacity: 1, x: 0, duration: 0.35, stagger: 0.04, ease: "power2.out", delay: 0.1 }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, []);
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard" || pathname === "/";
@@ -86,7 +107,7 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
       </div>
 
       {/* Main Nav */}
-      <nav className="flex-1 space-y-0.5 px-3 pt-2">
+      <nav ref={navRef} className="flex-1 space-y-0.5 px-3 pt-2">
         {mainNav.map((item) => {
           const active = isActive(item.href);
           return (

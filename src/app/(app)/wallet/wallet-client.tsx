@@ -162,7 +162,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                   return (
                     <div
                       key={account.id}
-                      className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 transition-all group"
+                      className="card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 group"
                       style={{ boxShadow: "var(--shadow-card)" }}
                     >
                       <div className="flex items-center justify-between mb-4">

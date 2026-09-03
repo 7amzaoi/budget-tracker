@@ -159,7 +159,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                 return (
                   <div
                     key={goal.id}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 transition-all"
+                    className="card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30"
                     style={{ boxShadow: "var(--shadow-card)" }}
                   >
                     {/* Header */}

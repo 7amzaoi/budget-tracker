@@ -91,7 +91,7 @@ export function TopBar({
         {/* Add Transaction */}
         {showAddTransaction && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white rounded-lg gap-1.5 text-sm font-medium h-9 px-4 cursor-pointer">
+            <DropdownMenuTrigger className="press inline-flex items-center bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white rounded-lg gap-1.5 text-sm font-medium h-9 px-4 cursor-pointer">
                 <Plus className="h-4 w-4" />
                 {t("common.addTransaction")}
                 <ChevronDown className="h-3.5 w-3.5 opacity-70" />

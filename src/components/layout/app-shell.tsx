@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { PageTransition } from "@/components/motion/page-transition";
 import { Sidebar } from "./sidebar";
 
 interface AppShellProps {
@@ -28,7 +29,7 @@ export function AppShell({ children, user }: AppShellProps) {
     <div className="flex min-h-screen">
       <Sidebar user={user} onSignOut={handleSignOut} />
       <main className="flex-1 ms-[220px]">
-        {children}
+        <PageTransition>{children}</PageTransition>
       </main>
     </div>
   );
