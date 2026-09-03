@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { TopBar } from "@/components/layout/topbar";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { useLocale } from "@/lib/i18n/locale-context";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 
@@ -24,6 +25,7 @@ interface ArchiveClientProps {
 }
 
 export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
+  const { t, locale } = useLocale();
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -56,11 +58,11 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
         ...data,
         net: data.income - data.expenses,
         savingsRate: data.income > 0 ? Math.round(((data.income - data.expenses) / data.income) * 100) : 0,
-        label: new Date(month + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" }),
-        shortLabel: new Date(month + "-01").toLocaleDateString("en-US", { month: "short" }),
+        label: new Date(month + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" }),
+        shortLabel: new Date(month + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short" }),
       }))
       .sort((a, b) => b.month.localeCompare(a.month));
-  }, [transactions, archives]);
+  }, [transactions, archives, locale]);
 
   // Filter by year and search
   const filteredData = monthlyData.filter((d) => {
@@ -103,8 +105,8 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
   return (
     <div className="min-h-screen">
       <TopBar
-        title="Monthly Archive"
-        subtitle="Browse past months and yearly summaries"
+        title={t("archive.title")}
+        subtitle={t("archive.subtitle")}
         showAddTransaction={false}
         actions={
           <div className="flex items-center gap-3">
@@ -112,7 +114,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
               <input
                 type="text"
-                placeholder="Search months..."
+                placeholder={t("archive.searchMonths")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="h-9 w-48 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] ps-9 pe-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
@@ -129,7 +131,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
             </select>
             <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium">
               <Download className="h-4 w-4" />
-              Export Year
+              {t("archive.exportYear")}
             </button>
           </div>
         }
@@ -143,7 +145,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--income)]/10">
                 <ArrowDownCircle className="h-5 w-5 text-[var(--income)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">Year Income</span>
+              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.yearIncome")}</span>
             </div>
             <p className="text-2xl font-bold text-[var(--text-primary)]">${yearIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
           </div>
@@ -152,7 +154,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--expense)]/10">
                 <ArrowUpCircle className="h-5 w-5 text-[var(--expense)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">Year Expenses</span>
+              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.yearExpenses")}</span>
             </div>
             <p className="text-2xl font-bold text-[var(--text-primary)]">${yearExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
           </div>
@@ -161,7 +163,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--info)]/10">
                 <DollarSign className="h-5 w-5 text-[var(--info)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">Net Savings</span>
+              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.netSavings")}</span>
             </div>
             <p className={cn("text-2xl font-bold", yearNet >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]")}>
               ${yearNet.toLocaleString("en-US", { minimumFractionDigits: 2 })}
@@ -172,7 +174,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)]/10">
                 <Percent className="h-5 w-5 text-[var(--primary)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">Savings Rate</span>
+              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.savingsRate")}</span>
             </div>
             <p className="text-2xl font-bold text-[var(--text-primary)]">{yearSavingsRate}%</p>
           </div>
@@ -181,10 +183,10 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
         {/* Year Chart */}
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-[var(--text-primary)]">{selectedYear} Overview</h2>
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">{selectedYear} {t("archive.overview")}</h2>
             <div className="flex items-center gap-4 text-xs text-[var(--text-muted)]">
-              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#00B894]" /> Income</span>
-              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#E74C3C]" /> Expenses</span>
+              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#00B894]" /> {t("common.income")}</span>
+              <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-[#E74C3C]" /> {t("common.expenses")}</span>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={280}>
@@ -202,7 +204,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
           {/* Monthly Breakdown List */}
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-[var(--text-primary)]">Monthly Breakdown</h2>
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("archive.monthlyBreakdown")}</h2>
             {filteredData.length > 0 ? filteredData.map((data) => (
               <div
                 key={data.month}
@@ -216,25 +218,25 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                     </div>
                     <div>
                       <h3 className="text-base font-semibold text-[var(--text-primary)]">{data.label}</h3>
-                      <p className="text-xs text-[var(--text-muted)]">{data.txnCount} transactions</p>
+                      <p className="text-xs text-[var(--text-muted)]">{data.txnCount} {t("archive.transactions")}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-8">
                     <div className="text-end">
-                      <p className="text-xs text-[var(--text-muted)]">Income</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("common.income")}</p>
                       <p className="text-sm font-semibold text-[var(--income)]">
                         +${data.income.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                       </p>
                     </div>
                     <div className="text-end">
-                      <p className="text-xs text-[var(--text-muted)]">Expenses</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("common.expenses")}</p>
                       <p className="text-sm font-semibold text-[var(--expense)]">
                         -${data.expenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                       </p>
                     </div>
                     <div className="text-end min-w-[100px]">
-                      <p className="text-xs text-[var(--text-muted)]">Net</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("common.net")}</p>
                       <p className={cn(
                         "text-sm font-bold",
                         data.net >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
@@ -243,17 +245,17 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                       </p>
                     </div>
                     <div className="text-end">
-                      <p className="text-xs text-[var(--text-muted)]">Rate</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("common.rate")}</p>
                       <p className="text-sm font-medium text-[var(--text-primary)]">{data.savingsRate}%</p>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-[var(--text-muted)]" />
+                    <ArrowRight className="h-4 w-4 text-[var(--text-muted)] rtl:rotate-180" />
                   </div>
                 </div>
               </div>
             )) : (
               <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] py-16 text-center">
                 <FileText className="h-12 w-12 mx-auto text-[var(--text-muted)] mb-3" />
-                <p className="text-sm text-[var(--text-muted)]">No data for {selectedYear}</p>
+                <p className="text-sm text-[var(--text-muted)]">{t("archive.noData")} {selectedYear}</p>
               </div>
             )}
           </div>
@@ -262,7 +264,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
           <div className="space-y-6">
             {/* Best/Worst Month */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Highlights</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("archive.highlights")}</h3>
               <div className="space-y-4">
                 {bestMonth && (
                   <div className="flex items-center gap-3">
@@ -270,7 +272,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                       <TrendingUp className="h-4 w-4 text-[var(--income)]" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs text-[var(--text-muted)]">Best Month</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("archive.bestMonth")}</p>
                       <p className="text-sm font-semibold text-[var(--text-primary)]">{bestMonth.shortLabel}</p>
                     </div>
                     <span className="text-sm font-bold text-[var(--income)]">
@@ -284,7 +286,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                       <TrendingDown className="h-4 w-4 text-[var(--expense)]" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs text-[var(--text-muted)]">Worst Month</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("archive.worstMonth")}</p>
                       <p className="text-sm font-semibold text-[var(--text-primary)]">{worstMonth.shortLabel}</p>
                     </div>
                     <span className="text-sm font-bold text-[var(--expense)]">
@@ -297,8 +299,8 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                     <BarChart3 className="h-4 w-4 text-[var(--primary)]" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-xs text-[var(--text-muted)]">Monthly Average</p>
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">Expenses</p>
+                    <p className="text-xs text-[var(--text-muted)]">{t("archive.monthlyAverage")}</p>
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">{t("common.expenses")}</p>
                   </div>
                   <span className="text-sm font-bold text-[var(--text-primary)]">
                     ${yearData.length > 0 ? (yearExpenses / yearData.length).toLocaleString("en-US", { minimumFractionDigits: 2 }) : "0.00"}
@@ -309,7 +311,7 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
 
             {/* Savings Trend */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Savings Trend</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("archive.savingsTrend")}</h3>
               <ResponsiveContainer width="100%" height={160}>
                 <LineChart data={chartData.filter((d) => d.income > 0 || d.expenses > 0)}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -323,24 +325,24 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
 
             {/* Year Stats */}
             <div className="rounded-xl bg-gradient-to-br from-[var(--primary)] to-[#8B7CF7] p-5 text-white">
-              <h3 className="text-sm font-semibold mb-3">{selectedYear} Summary</h3>
+              <h3 className="text-sm font-semibold mb-3">{selectedYear} {t("archive.summary")}</h3>
               <div className="space-y-2 text-xs text-white/85">
                 <div className="flex justify-between">
-                  <span>Total Transactions</span>
+                  <span>{t("archive.totalTransactions")}</span>
                   <span className="font-medium text-white">{yearData.reduce((s, d) => s + d.txnCount, 0)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Months Tracked</span>
+                  <span>{t("archive.monthsTracked")}</span>
                   <span className="font-medium text-white">{yearData.length}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Avg Monthly Income</span>
+                  <span>{t("archive.avgMonthlyIncome")}</span>
                   <span className="font-medium text-white">
                     ${yearData.length > 0 ? (yearIncome / yearData.length).toLocaleString("en-US", { minimumFractionDigits: 2 }) : "0.00"}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Avg Savings Rate</span>
+                  <span>{t("archive.avgSavingsRate")}</span>
                   <span className="font-medium text-white">{yearSavingsRate}%</span>
                 </div>
               </div>

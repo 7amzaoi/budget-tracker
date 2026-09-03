@@ -9,9 +9,10 @@ import {
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { TopBar } from "@/components/layout/topbar";
-import { KpiCard } from "@/components/shared/kpi-card";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { useLocale } from "@/lib/i18n/locale-context";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 
@@ -39,7 +40,16 @@ const accountColors: Record<string, string> = {
   investment: "#6C5CE7",
 };
 
+const accountTypeKeys: Record<string, TranslationKey> = {
+  checking: "wallet.typeChecking",
+  savings: "wallet.typeSavings",
+  credit_card: "wallet.typeCreditCard",
+  cash: "wallet.typeCash",
+  investment: "wallet.typeInvestment",
+};
+
 export function WalletClient({ accounts, transactions }: WalletClientProps) {
+  const { t, locale } = useLocale();
   const totalBalance = accounts.reduce((s, a) => s + Number(a.balance), 0);
   const monthIncome = transactions.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
   const monthExpenses = transactions.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
@@ -59,23 +69,23 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
   const recentTxns = transactions.slice(0, 8);
 
   // Quick actions
-  const quickActions = [
-    { label: "Send Money", icon: Send, color: "#6C5CE7" },
-    { label: "Receive", icon: ArrowDownCircle, color: "#00B894" },
-    { label: "Transfer", icon: RefreshCw, color: "#3B82F6" },
-    { label: "Pay Bills", icon: CreditCard, color: "#F59E0B" },
+  const quickActions: { key: string; label: string; icon: typeof Send; color: string }[] = [
+    { key: "send", label: t("wallet.sendMoney"), icon: Send, color: "#6C5CE7" },
+    { key: "receive", label: t("wallet.receive"), icon: ArrowDownCircle, color: "#00B894" },
+    { key: "transfer", label: t("wallet.transfer"), icon: RefreshCw, color: "#3B82F6" },
+    { key: "pay", label: t("wallet.payBills"), icon: CreditCard, color: "#F59E0B" },
   ];
 
   return (
     <div className="min-h-screen">
       <TopBar
-        title="Wallet"
-        subtitle="Manage your accounts and cards"
+        title={t("wallet.title")}
+        subtitle={t("wallet.subtitle")}
         showAddTransaction={false}
         actions={
           <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
             <Plus className="h-4 w-4" />
-            Add Account
+            {t("wallet.addAccountBtn")}
           </button>
         }
       />
@@ -84,7 +94,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
         {/* Total Balance Card */}
         <div className="rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[#8B7CF7] p-6 text-white" style={{ boxShadow: "0 8px 32px rgba(108,92,231,0.25)" }}>
           <div className="flex items-center justify-between mb-1">
-            <p className="text-sm text-white/70">Total Balance</p>
+            <p className="text-sm text-white/70">{t("wallet.totalBalance")}</p>
             <button className="text-white/60 hover:text-white/90 transition-colors">
               <Eye className="h-4 w-4" />
             </button>
@@ -98,7 +108,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                 <ArrowDownRight className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-xs text-white/60">Income</p>
+                <p className="text-xs text-white/60">{t("wallet.income")}</p>
                 <p className="text-sm font-semibold">${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
               </div>
             </div>
@@ -107,7 +117,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                 <ArrowUpRight className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-xs text-white/60">Expenses</p>
+                <p className="text-xs text-white/60">{t("wallet.expenses")}</p>
                 <p className="text-sm font-semibold">${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
               </div>
             </div>
@@ -118,7 +128,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
         <div className="grid grid-cols-4 gap-4">
           {quickActions.map((action) => (
             <button
-              key={action.label}
+              key={action.key}
               className="flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 hover:border-[var(--primary)]/30 hover:shadow-sm transition-all"
             >
               <div
@@ -138,9 +148,9 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
             {/* Account Cards */}
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Your Accounts</h2>
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("wallet.yourAccounts")}</h2>
                 <button className="text-sm font-medium text-[var(--primary)] hover:underline flex items-center gap-1">
-                  Manage <ArrowRight className="h-3.5 w-3.5" />
+                  {t("wallet.manage")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                 </button>
               </div>
               <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -177,7 +187,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
 
                       <div className="flex items-end justify-between">
                         <div>
-                          <p className="text-xs text-[var(--text-muted)] mb-0.5">Balance</p>
+                          <p className="text-xs text-[var(--text-muted)] mb-0.5">{t("wallet.balance")}</p>
                           <p className={cn(
                             "text-xl font-bold tabular-nums",
                             account.type === "credit_card" ? "text-[var(--expense)]" : "text-[var(--text-primary)]"
@@ -191,7 +201,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                             ? "bg-[var(--income-bg)] text-[var(--income)]"
                             : "bg-[var(--secondary)] text-[var(--text-muted)]"
                         )}>
-                          {account.is_connected ? "Connected" : "Manual"}
+                          {account.is_connected ? t("wallet.connected") : t("wallet.manual")}
                         </span>
                       </div>
                     </div>
@@ -203,7 +213,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent)]">
                     <Plus className="h-5 w-5 text-[var(--primary)]" />
                   </div>
-                  <span className="text-sm font-medium text-[var(--primary)]">Add New Account</span>
+                  <span className="text-sm font-medium text-[var(--primary)]">{t("wallet.addNewAccount")}</span>
                 </button>
               </StaggerGrid>
             </div>
@@ -211,9 +221,9 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
             {/* Recent Transactions */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Recent Transactions</h3>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("wallet.recentTransactions")}</h3>
                 <button className="text-sm font-medium text-[var(--primary)] hover:underline flex items-center gap-1">
-                  View all <ArrowRight className="h-3.5 w-3.5" />
+                  {t("wallet.viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                 </button>
               </div>
               <div className="space-y-3">
@@ -234,7 +244,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-[var(--text-primary)] truncate">{txn.merchant}</p>
                         <p className="text-xs text-[var(--text-muted)]">
-                          {account?.name || ""} · {new Date(txn.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                          {account?.name || ""} · {new Date(txn.date).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric" })}
                         </p>
                       </div>
                       <span className={cn(
@@ -247,7 +257,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                   );
                 })}
                 {recentTxns.length === 0 && (
-                  <p className="text-sm text-[var(--text-muted)] text-center py-6">No transactions this month</p>
+                  <p className="text-sm text-[var(--text-muted)] text-center py-6">{t("wallet.noTxns")}</p>
                 )}
               </div>
             </div>
@@ -257,7 +267,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
           <div className="space-y-6">
             {/* Balance Distribution */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Balance Distribution</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("wallet.balanceDistribution")}</h3>
               {balanceData.length > 0 ? (
                 <>
                   <div className="flex justify-center">
@@ -273,7 +283,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                       </ResponsiveContainer>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
                         <span className="text-sm font-bold text-[var(--text-primary)]">{accounts.length}</span>
-                        <span className="text-[10px] text-[var(--text-muted)]">Accounts</span>
+                        <span className="text-[10px] text-[var(--text-muted)]">{t("wallet.accountsCount")}</span>
                       </div>
                     </div>
                   </div>
@@ -290,20 +300,20 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-[var(--text-muted)] text-center py-6">No accounts with balance</p>
+                <p className="text-sm text-[var(--text-muted)] text-center py-6">{t("wallet.noBalance")}</p>
               )}
             </div>
 
             {/* Monthly Summary */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">This Month</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("wallet.thisMonth")}</h3>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--income)]/10">
                       <ArrowDownCircle className="h-4 w-4 text-[var(--income)]" />
                     </div>
-                    <span className="text-sm text-[var(--text-secondary)]">Income</span>
+                    <span className="text-sm text-[var(--text-secondary)]">{t("wallet.income")}</span>
                   </div>
                   <span className="text-sm font-semibold text-[var(--income)]">
                     +${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}
@@ -314,14 +324,14 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--expense)]/10">
                       <ArrowUpCircle className="h-4 w-4 text-[var(--expense)]" />
                     </div>
-                    <span className="text-sm text-[var(--text-secondary)]">Expenses</span>
+                    <span className="text-sm text-[var(--text-secondary)]">{t("wallet.expenses")}</span>
                   </div>
                   <span className="text-sm font-semibold text-[var(--expense)]">
                     -${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="border-t border-[var(--border)] pt-3 flex items-center justify-between">
-                  <span className="text-sm font-medium text-[var(--text-primary)]">Net</span>
+                  <span className="text-sm font-medium text-[var(--text-primary)]">{t("wallet.net")}</span>
                   <span className={cn(
                     "text-sm font-bold",
                     monthIncome - monthExpenses >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
@@ -334,7 +344,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
 
             {/* Account Types */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Account Types</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("wallet.accountTypes")}</h3>
               <div className="space-y-3">
                 {Object.entries(
                   accounts.reduce((acc, a) => {
@@ -344,7 +354,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                 ).map(([type, count]) => {
                   const IconComp = accountIcons[type] || Wallet;
                   const color = accountColors[type] || "#9CA3AF";
-                  const typeLabel = type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+                  const typeLabel = accountTypeKeys[type] ? t(accountTypeKeys[type]) : type;
                   return (
                     <div key={type} className="flex items-center gap-3">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: color + "15" }}>

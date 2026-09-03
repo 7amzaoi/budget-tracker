@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TopBar } from "@/components/layout/topbar";
+import { useLocale } from "@/lib/i18n/locale-context";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 
@@ -24,20 +26,21 @@ interface SettingsClientProps {
   accounts: Account[];
 }
 
-const settingsTabs = [
-  { id: "profile", label: "Profile Settings", desc: "Manage your personal information", icon: User },
-  { id: "account", label: "Account Settings", desc: "Update account preferences", icon: SettingsIcon },
-  { id: "security", label: "Security", desc: "Password and authentication", icon: Lock },
-  { id: "notifications", label: "Notifications", desc: "Manage notification preferences", icon: Bell },
-  { id: "appearance", label: "Appearance", desc: "Customize appearance", icon: Palette },
-  { id: "currency", label: "Currency", desc: "Choose your currency", icon: DollarSign },
-  { id: "language", label: "Language", desc: "Select your language", icon: Globe },
-  { id: "privacy", label: "Privacy", desc: "Manage your privacy", icon: Shield },
-  { id: "connected", label: "Connected Accounts", desc: "Manage bank connections", icon: CreditCard },
-  { id: "subscription", label: "Subscription", desc: "Manage your plan", icon: Smartphone },
+const settingsTabs: { id: string; labelKey: TranslationKey; descKey: TranslationKey; icon: typeof User }[] = [
+  { id: "profile", labelKey: "settings.navProfile", descKey: "settings.navProfileDesc", icon: User },
+  { id: "account", labelKey: "settings.navAccount", descKey: "settings.navAccountDesc", icon: SettingsIcon },
+  { id: "security", labelKey: "settings.navSecurity", descKey: "settings.navSecurityDesc", icon: Lock },
+  { id: "notifications", labelKey: "settings.navNotifications", descKey: "settings.navNotificationsDesc", icon: Bell },
+  { id: "appearance", labelKey: "settings.navAppearance", descKey: "settings.navAppearanceDesc", icon: Palette },
+  { id: "currency", labelKey: "settings.navCurrency", descKey: "settings.navCurrencyDesc", icon: DollarSign },
+  { id: "language", labelKey: "settings.navLanguage", descKey: "settings.navLanguageDesc", icon: Globe },
+  { id: "privacy", labelKey: "settings.navPrivacy", descKey: "settings.navPrivacyDesc", icon: Shield },
+  { id: "connected", labelKey: "settings.navConnected", descKey: "settings.navConnectedDesc", icon: CreditCard },
+  { id: "subscription", labelKey: "settings.navSubscription", descKey: "settings.navSubscriptionDesc", icon: Smartphone },
 ];
 
 export function SettingsClient({ user, accounts }: SettingsClientProps) {
+  const { t, locale, setLocale } = useLocale();
   const [activeTab, setActiveTab] = useState("profile");
   const [name, setName] = useState(user.full_name);
   const [email] = useState(user.email);
@@ -57,8 +60,8 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
   return (
     <div className="min-h-screen">
       <TopBar
-        title="Settings"
-        subtitle="Manage your preferences and account settings"
+        title={t("settings.title")}
+        subtitle={t("settings.subtitle")}
         showAddTransaction={false}
       />
 
@@ -79,8 +82,8 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
               >
                 <tab.icon className={cn("h-[18px] w-[18px] mt-0.5 shrink-0", activeTab === tab.id ? "text-[var(--primary)]" : "text-[var(--text-muted)]")} strokeWidth={1.75} />
                 <div>
-                  <p className="text-sm font-medium">{tab.label}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{tab.desc}</p>
+                  <p className="text-sm font-medium">{t(tab.labelKey)}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t(tab.descKey)}</p>
                 </div>
               </button>
             ))}
@@ -90,7 +93,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
           <div className="space-y-6">
             {/* Profile Information */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">Profile Information</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("settings.profile")}</h2>
 
               <div className="flex items-start gap-6 mb-6">
                 <div className="relative">
@@ -104,7 +107,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
 
                 <div className="flex-1 space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Full Name</label>
+                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.fullName")}</label>
                     <input
                       type="text"
                       value={name}
@@ -113,7 +116,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Email Address</label>
+                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.emailAddress")}</label>
                     <input
                       type="email"
                       value={email}
@@ -126,7 +129,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
 
               <div className="grid grid-cols-2 gap-4 mb-5">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Phone Number</label>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.phoneNumber")}</label>
                   <input
                     type="text"
                     value={phone}
@@ -135,7 +138,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Location</label>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.location")}</label>
                   <select
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
@@ -152,18 +155,18 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
               <div className="flex justify-end">
                 <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
                   <Save className="h-4 w-4" />
-                  Save Changes
+                  {t("settings.saveChanges")}
                 </button>
               </div>
             </div>
 
             {/* Preferences */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">Preferences</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("settings.preferences")}</h2>
 
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Currency</label>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.currency")}</label>
                   <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
                     <option>USD - US Dollar</option>
                     <option>EUR - Euro</option>
@@ -173,25 +176,29 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Language</label>
-                  <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
-                    <option>English</option>
-                    <option>Arabic</option>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.language")}</label>
+                  <select
+                    value={locale}
+                    onChange={(e) => setLocale(e.target.value as "en" | "ar")}
+                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
+                  >
+                    <option value="en">English</option>
+                    <option value="ar">العربية</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Appearance</label>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.appearance")}</label>
                   <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
-                    <option>Light Mode</option>
-                    <option>Dark Mode</option>
-                    <option>System</option>
+                    <option>{t("settings.lightMode")}</option>
+                    <option>{t("settings.darkMode")}</option>
+                    <option>{t("settings.system")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Custom accent color</label>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.customAccent")}</label>
                   <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
                     <option>Purple</option>
                     <option>Blue</option>
@@ -203,7 +210,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
 
               <div className="grid grid-cols-2 gap-4 mb-5">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Date Format</label>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.dateFormat")}</label>
                   <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
                     <option>May 31, 2025</option>
                     <option>31/05/2025</option>
@@ -211,7 +218,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Time Format</label>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.timeFormat")}</label>
                   <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
                     <option>12-Hour (AM/PM)</option>
                     <option>24-Hour</option>
@@ -221,23 +228,23 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
 
               <div className="flex justify-end">
                 <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
-                  Save Preferences
+                  {t("settings.savePreferences")}
                 </button>
               </div>
             </div>
 
             {/* Notification Preferences */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">Notification Preferences</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("settings.notifications")}</h2>
 
               <div className="space-y-5">
                 {[
-                  { label: "Email Notifications", desc: "Receive updates and important information via email", icon: Bell, value: emailNotif, set: setEmailNotif },
-                  { label: "Budget Alerts", desc: "Get notified when you're close to or over budget", icon: DollarSign, value: budgetAlerts, set: setBudgetAlerts },
-                  { label: "Spending Alerts", desc: "Receive alerts for large or unusual transactions", icon: CreditCard, value: spendingAlerts, set: setSpendingAlerts },
-                  { label: "Goal Updates", desc: "Get updates on your financial goals progress", icon: Shield, value: goalUpdates, set: setGoalUpdates },
+                  { key: "email", label: t("settings.emailNotif"), desc: t("settings.emailNotifDesc"), icon: Bell, value: emailNotif, set: setEmailNotif },
+                  { key: "budget", label: t("settings.budgetAlerts"), desc: t("settings.budgetAlertsDesc"), icon: DollarSign, value: budgetAlerts, set: setBudgetAlerts },
+                  { key: "spending", label: t("settings.spendingAlerts"), desc: t("settings.spendingAlertsDesc"), icon: CreditCard, value: spendingAlerts, set: setSpendingAlerts },
+                  { key: "goal", label: t("settings.goalUpdates"), desc: t("settings.goalUpdatesDesc"), icon: Shield, value: goalUpdates, set: setGoalUpdates },
                 ].map((item) => (
-                  <div key={item.label} className="flex items-center justify-between">
+                  <div key={item.key} className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--accent)]">
                         <item.icon className="h-4 w-4 text-[var(--primary)]" strokeWidth={1.75} />
@@ -257,7 +264,9 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                       <span
                         className={cn(
                           "absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-200 shadow-sm",
-                          item.value ? "translate-x-[22px]" : "translate-x-0.5"
+                          item.value
+                            ? "translate-x-[22px] rtl:-translate-x-[22px]"
+                            : "translate-x-0.5 rtl:-translate-x-0.5"
                         )}
                       />
                     </button>
@@ -267,7 +276,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
 
               <div className="flex justify-end mt-5">
                 <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
-                  Save Notification Settings
+                  {t("settings.saveNotifications")}
                 </button>
               </div>
             </div>
@@ -277,18 +286,18 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
           <div className="space-y-6">
             {/* Security */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Security</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("settings.security")}</h3>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Lock className="h-4 w-4 text-[var(--text-muted)]" />
                     <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">Password</p>
-                      <p className="text-xs text-[var(--text-muted)]">Last changed 30 days ago</p>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{t("settings.password")}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("settings.passwordDesc")}</p>
                     </div>
                   </div>
                   <button className="text-xs font-medium border border-[var(--border)] rounded-lg px-3 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--secondary)]">
-                    Change
+                    {t("settings.change")}
                   </button>
                 </div>
 
@@ -296,23 +305,23 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                   <div className="flex items-center gap-3">
                     <Shield className="h-4 w-4 text-[var(--text-muted)]" />
                     <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">Two-Factor Authentication</p>
-                      <p className="text-xs text-[var(--text-muted)]">Add an extra layer of security</p>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{t("settings.twoFactor")}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("settings.twoFactorDesc")}</p>
                     </div>
                   </div>
-                  <span className="text-xs font-medium text-[var(--income)] border border-[var(--income)]/20 rounded-lg px-2.5 py-1">Enabled</span>
+                  <span className="text-xs font-medium text-[var(--income)] border border-[var(--income)]/20 rounded-lg px-2.5 py-1">{t("settings.enabled")}</span>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Smartphone className="h-4 w-4 text-[var(--text-muted)]" />
                     <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">Active Sessions</p>
-                      <p className="text-xs text-[var(--text-muted)]">Manage your active sessions</p>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{t("settings.activeSessions")}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("settings.activeSessionsDesc")}</p>
                     </div>
                   </div>
                   <button className="text-xs font-medium border border-[var(--border)] rounded-lg px-3 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--secondary)]">
-                    Manage
+                    {t("settings.manage")}
                   </button>
                 </div>
               </div>
@@ -321,8 +330,8 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
             {/* Connected Accounts */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Connected Accounts</h3>
-                <button className="text-xs font-medium text-[var(--primary)] hover:underline">View all</button>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("settings.connectedAccounts")}</h3>
+                <button className="text-xs font-medium text-[var(--primary)] hover:underline">{t("settings.viewAll")}</button>
               </div>
               <div className="space-y-3">
                 {accounts.map((acc) => (
@@ -337,7 +346,7 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-[var(--income)] border border-[var(--income)]/20 rounded-full px-2.5 py-0.5">Connected</span>
+                      <span className="text-xs font-medium text-[var(--income)] border border-[var(--income)]/20 rounded-full px-2.5 py-0.5">{t("settings.connected")}</span>
                       <button className="text-[var(--text-muted)]">
                         <MoreVertical className="h-4 w-4" />
                       </button>
@@ -346,33 +355,33 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
                 ))}
               </div>
               <button className="mt-4 w-full flex items-center justify-center gap-1.5 h-9 rounded-lg border border-dashed border-[var(--primary)]/30 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors">
-                + Connect New Account
+                {t("settings.connectNew")}
               </button>
             </div>
 
             {/* Subscription */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Subscription</h3>
-                <span className="text-xs font-medium bg-[var(--primary)] text-white rounded-full px-2.5 py-0.5">Premium Plan</span>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("settings.subscription")}</h3>
+                <span className="text-xs font-medium bg-[var(--primary)] text-white rounded-full px-2.5 py-0.5">{t("settings.premiumPlan")}</span>
               </div>
               <div className="flex items-center gap-3 mb-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent)]">
                   <Shield className="h-5 w-5 text-[var(--primary)]" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">Premium Plan</p>
-                  <p className="text-xs text-[var(--text-muted)]">$9.99 / month</p>
-                  <p className="text-xs text-[var(--text-muted)]">Next billing date: June 15, 2025</p>
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">{t("settings.premiumPlan")}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t("settings.perMonth")}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t("settings.nextBilling")}</p>
                 </div>
               </div>
 
               <button className="w-full h-9 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors mb-4">
-                Manage Subscription
+                {t("settings.manageSubscription")}
               </button>
 
               <div className="grid grid-cols-2 gap-2">
-                {["Unlimited transactions", "Export reports", "Advanced analytics", "Priority support", "Custom budget categories", "Goal tracking"].map((feat) => (
+                {[t("settings.featUnlimited"), t("settings.featExport"), t("settings.featAnalytics"), t("settings.featSupport"), t("settings.featCategories"), t("settings.featGoals")].map((feat) => (
                   <div key={feat} className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                     <Check className="h-3.5 w-3.5 text-[var(--income)]" />
                     {feat}

@@ -11,8 +11,8 @@ import { TopBar } from "@/components/layout/topbar";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { useLocale } from "@/lib/i18n/locale-context";
 import { goalColors } from "@/lib/tokens";
-import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 
 type Goal = Database["public"]["Tables"]["goals"]["Row"];
@@ -33,6 +33,7 @@ const goalIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement
 };
 
 export function GoalsClient({ goals, contributions }: GoalsClientProps) {
+  const { t, locale } = useLocale();
   // Enrich goals with progress
   const enrichedGoals = useMemo(() => {
     return goals.map((g, i) => {
@@ -40,7 +41,8 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
       const target = Number(g.target_amount);
       const pct = target > 0 ? Math.round((current / target) * 100) : 0;
       const color = goalColors[i % goalColors.length];
-      const status = pct >= 60 ? "On Track" : pct >= 30 ? "Behind" : "Just Started";
+      const status: "onTrack" | "behind" | "justStarted" =
+        pct >= 60 ? "onTrack" : pct >= 30 ? "behind" : "justStarted";
       return { ...g, current, target, pct, color, status };
     });
   }, [goals]);
@@ -51,16 +53,16 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   const overallPct = totalTarget > 0 ? ((totalSaved / totalTarget) * 100).toFixed(1) : "0";
 
   // Goals by progress donut
-  const onTrack = enrichedGoals.filter((g) => g.status === "On Track").length;
-  const behind = enrichedGoals.filter((g) => g.status === "Behind").length;
-  const justStarted = enrichedGoals.filter((g) => g.status === "Just Started").length;
+  const onTrack = enrichedGoals.filter((g) => g.status === "onTrack").length;
+  const behind = enrichedGoals.filter((g) => g.status === "behind").length;
+  const justStarted = enrichedGoals.filter((g) => g.status === "justStarted").length;
   const notStarted = enrichedGoals.filter((g) => g.pct === 0).length;
 
   const progressDonut = [
-    { name: "On Track", value: onTrack, color: "#00B894" },
-    { name: "Behind", value: behind, color: "#F59E0B" },
-    { name: "Just Started", value: justStarted, color: "#E74C3C" },
-    { name: "Not Started", value: notStarted || 1, color: "#9CA3AF" },
+    { name: t("goals.statusOnTrack"), value: onTrack, color: "#00B894" },
+    { name: t("goals.statusBehind"), value: behind, color: "#F59E0B" },
+    { name: t("goals.statusJustStarted"), value: justStarted, color: "#E74C3C" },
+    { name: t("goals.statusNotStarted"), value: notStarted || 1, color: "#9CA3AF" },
   ].filter((d) => d.value > 0);
 
   // Savings overview mock line chart data (monthly)
@@ -78,7 +80,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
     const goal = goals.find((g) => g.id === c.goal_id);
     return {
       ...c,
-      goalName: goal?.name || "Unknown Goal",
+      goalName: goal?.name || "—",
       goalIcon: goal?.name ? goal.name.toLowerCase().replace(/\s+/g, "-") : "",
     };
   });
@@ -86,13 +88,13 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   return (
     <div className="min-h-screen">
       <TopBar
-        title="Financial Goals"
-        subtitle="Track your progress and achieve your financial goals."
+        title={t("goals.title")}
+        subtitle={t("goals.subtitle")}
         showAddTransaction={false}
         actions={
           <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
             <Plus className="h-4 w-4" />
-            Add New Goal
+            {t("goals.addNew")}
           </button>
         }
       />
@@ -103,7 +105,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
           <div className="space-y-6">
             {/* Overall Savings Summary */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">Overall Savings Summary</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("goals.overallSummary")}</h2>
               <div className="flex items-center gap-8">
                 <div className="flex items-center gap-8 flex-1">
                   <div className="flex items-center gap-3">
@@ -111,7 +113,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                       <DollarSign className="h-5 w-5 text-[var(--primary)]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[var(--text-muted)]">Total Saved</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("goals.totalSaved")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
                         $<AnimatedCounter value={totalSaved} />
                       </p>
@@ -123,7 +125,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                       <Target className="h-5 w-5 text-[var(--income)]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[var(--text-muted)]">Total Target</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("goals.totalTarget")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
                         $<AnimatedCounter value={totalTarget} />
                       </p>
@@ -135,7 +137,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                       <TrendingUp className="h-5 w-5 text-[var(--info)]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[var(--text-muted)]">Overall Progress</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("goals.overallProgress")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">{overallPct}%</p>
                     </div>
                   </div>
@@ -143,7 +145,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
 
                 <ProgressRing value={Number(overallPct)} size={110} strokeWidth={10} color="var(--primary)">
                   <span className="text-2xl font-bold text-[var(--text-primary)]">{Math.round(Number(overallPct))}%</span>
-                  <span className="text-[10px] text-[var(--text-muted)]">of total goal</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">{t("goals.ofTotalGoal")}</span>
                 </ProgressRing>
               </div>
             </div>
@@ -182,7 +184,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                         ${goal.current.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                       </p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        of ${goal.target.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        {t("goals.of")} ${goal.target.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                       </p>
                     </div>
 
@@ -201,13 +203,13 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                     <div className="flex items-center justify-between text-xs text-[var(--text-muted)] mb-4">
                       <div className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        <span>Target date</span>
+                        <span>{t("goals.targetDate")}</span>
                       </div>
-                      <span>Monthly contribution</span>
+                      <span>{t("goals.monthlyContribution")}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium text-[var(--text-primary)]">
-                        {goal.target_date ? new Date(goal.target_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "No date"}
+                        {goal.target_date ? new Date(goal.target_date).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric", year: "numeric" }) : t("goals.noDate")}
                       </span>
                       <span className="font-medium text-[var(--text-primary)]">
                         ${Number(goal.monthly_contribution || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
@@ -217,7 +219,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                     {/* Add Money Button */}
                     <button className="mt-4 w-full flex items-center justify-center gap-1.5 h-9 rounded-lg border border-[var(--primary)]/20 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors">
                       <Plus className="h-4 w-4" />
-                      Add Money
+                      {t("goals.addMoney")}
                     </button>
                   </div>
                 );
@@ -225,7 +227,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
 
               {enrichedGoals.length === 0 && (
                 <div className="col-span-full py-12 text-center text-sm text-[var(--text-muted)]">
-                  No goals set yet. Click &quot;Add New Goal&quot; to get started.
+                  {t("goals.noGoals")}
                 </div>
               )}
             </StaggerGrid>
@@ -233,13 +235,13 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
             {/* Motivational Banner */}
             <div className="rounded-xl bg-gradient-to-r from-[var(--primary)] to-[#8B7CF7] p-6 flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-semibold text-white">Stay consistent and reach your goals faster!</h3>
+                <h3 className="text-lg font-semibold text-white">{t("goals.bannerTitle")}</h3>
                 <p className="text-sm text-white/80 mt-1">
-                  You&apos;re doing great! Keep your monthly contributions up to build a secure financial future.
+                  {t("goals.bannerText")}
                 </p>
               </div>
               <button className="shrink-0 flex items-center gap-1.5 h-10 rounded-lg bg-white text-[var(--primary)] px-5 text-sm font-semibold hover:bg-white/90 transition-colors">
-                Make a Contribution
+                {t("goals.makeContribution")}
               </button>
             </div>
           </div>
@@ -249,9 +251,9 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
             {/* Savings Overview Chart */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Savings Overview</h3>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("goals.savingsOverview")}</h3>
                 <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                  This Year <ChevronDown className="h-3 w-3" />
+                  {t("goals.thisYear")} <ChevronDown className="h-3 w-3" />
                 </button>
               </div>
               <ResponsiveContainer width="100%" height={160}>
@@ -267,7 +269,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
 
             {/* Goals by Progress */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Goals by Progress</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("goals.byProgress")}</h3>
               <div className="flex items-center gap-4">
                 <ResponsiveContainer width={120} height={120}>
                   <PieChart>
@@ -280,15 +282,15 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                 </ResponsiveContainer>
                 <div className="space-y-2">
                   {[
-                    { label: "On Track", count: onTrack, color: "#00B894" },
-                    { label: "Behind", count: behind, color: "#F59E0B" },
-                    { label: "Just Started", count: justStarted, color: "#E74C3C" },
-                    { label: "Not Started", count: notStarted, color: "#9CA3AF" },
+                    { label: t("goals.statusOnTrack"), count: onTrack, color: "#00B894" },
+                    { label: t("goals.statusBehind"), count: behind, color: "#F59E0B" },
+                    { label: t("goals.statusJustStarted"), count: justStarted, color: "#E74C3C" },
+                    { label: t("goals.statusNotStarted"), count: notStarted, color: "#9CA3AF" },
                   ].map((item) => (
                     <div key={item.label} className="flex items-center gap-2 text-xs">
                       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
                       <span className="text-[var(--text-secondary)]">{item.label}</span>
-                      <span className="text-[var(--text-muted)] ms-auto">{item.count} goals</span>
+                      <span className="text-[var(--text-muted)] ms-auto">{t("goals.goalsCount", { count: item.count })}</span>
                     </div>
                   ))}
                 </div>
@@ -298,8 +300,8 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
             {/* Recent Activity */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Recent Activity</h3>
-                <button className="text-xs font-medium text-[var(--primary)] hover:underline">View all</button>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("goals.recentActivity")}</h3>
+                <button className="text-xs font-medium text-[var(--primary)] hover:underline">{t("goals.viewAll")}</button>
               </div>
               <div className="space-y-3">
                 {recentActivity.length > 0 ? recentActivity.map((activity) => {
@@ -312,16 +314,19 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                       </div>
                       <div>
                         <p className="text-sm text-[var(--text-primary)]">
-                          You added <span className="font-semibold">${Number(activity.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}</span> to {activity.goalName}
+                          {t("goals.youAdded", {
+                            amount: `$${Number(activity.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`,
+                            goal: activity.goalName,
+                          })}
                         </p>
                         <p className="text-xs text-[var(--text-muted)]">
-                          {new Date(activity.contributed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          {new Date(activity.contributed_at).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric", year: "numeric" })}
                         </p>
                       </div>
                     </div>
                   );
                 }) : (
-                  <p className="text-sm text-[var(--text-muted)]">No recent activity.</p>
+                  <p className="text-sm text-[var(--text-muted)]">{t("goals.noActivity")}</p>
                 )}
               </div>
             </div>
