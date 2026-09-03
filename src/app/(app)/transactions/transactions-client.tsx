@@ -57,6 +57,9 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
   const supabase = createClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "income" | "expense">("all");
+  const [dateRange, setDateRange] = useState<"thisMonth" | "lastMonth" | "last3" | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"date-desc" | "date-asc" | "amount-desc" | "amount-asc">("date-desc");
   const [page, setPage] = useState(1);
 
   const [editTxn, setEditTxn] = useState<Transaction | null>(null);
@@ -81,6 +84,29 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
       result = result.filter((t) => t.direction === filter);
     }
 
+    if (categoryFilter !== "all") {
+      result = result.filter((t) => t.category === categoryFilter);
+    }
+
+    if (dateRange !== "all") {
+      const now = new Date();
+      let from: Date;
+      let to: Date | null = null;
+      if (dateRange === "thisMonth") {
+        from = new Date(now.getFullYear(), now.getMonth(), 1);
+      } else if (dateRange === "lastMonth") {
+        from = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        to = new Date(now.getFullYear(), now.getMonth(), 1);
+      } else {
+        // last3
+        from = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+      }
+      result = result.filter((t) => {
+        const d = new Date(t.date);
+        return d >= from && (to === null || d < to);
+      });
+    }
+
     if (search) {
       const q = search.toLowerCase();
       result = result.filter(
@@ -91,8 +117,17 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
       );
     }
 
-    return result;
-  }, [transactions, filter, search]);
+    const sorted = [...result].sort((a, b) => {
+      switch (sortBy) {
+        case "date-asc": return new Date(a.date).getTime() - new Date(b.date).getTime();
+        case "amount-desc": return Number(b.amount) - Number(a.amount);
+        case "amount-asc": return Number(a.amount) - Number(b.amount);
+        default: return new Date(b.date).getTime() - new Date(a.date).getTime();
+      }
+    });
+
+    return sorted;
+  }, [transactions, filter, categoryFilter, dateRange, search, sortBy]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -163,23 +198,58 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
             />
           </div>
 
-          <button className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors">
-            <Calendar className="h-4 w-4" />
-            {t("common.thisMonth")}
-            <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-          </button>
+          {/* Date range */}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors cursor-pointer">
+              <Calendar className="h-4 w-4" />
+              {dateRange === "thisMonth" ? t("common.thisMonth") : dateRange === "lastMonth" ? t("common.lastMonth") : dateRange === "last3" ? t("txnfilter.last3") : t("txnfilter.allTime")}
+              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {([
+                ["all", t("txnfilter.allTime")],
+                ["thisMonth", t("common.thisMonth")],
+                ["lastMonth", t("common.lastMonth")],
+                ["last3", t("txnfilter.last3")],
+              ] as const).map(([val, label]) => (
+                <DropdownMenuItem key={val} onClick={() => { setDateRange(val); setPage(1); }}>{label}</DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-          <button className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors">
-            <Filter className="h-4 w-4" />
-            {t("transactions.categoryFilter")}
-            <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-          </button>
+          {/* Category */}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors cursor-pointer">
+              <Filter className="h-4 w-4" />
+              {categoryFilter === "all" ? t("transactions.categoryFilter") : categories[categoryFilter as keyof typeof categories]?.label || categoryFilter}
+              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-[300px] overflow-y-auto">
+              <DropdownMenuItem onClick={() => { setCategoryFilter("all"); setPage(1); }}>{t("txnfilter.allCategories")}</DropdownMenuItem>
+              {Object.entries(categories).map(([key, cfg]) => (
+                <DropdownMenuItem key={key} onClick={() => { setCategoryFilter(key); setPage(1); }}>{cfg.label}</DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-          <button className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors">
-            <ArrowUpDown className="h-4 w-4" />
-            {t("transactions.incomeExpense")}
-            <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-          </button>
+          {/* Sort */}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors cursor-pointer">
+              <ArrowUpDown className="h-4 w-4" />
+              {sortBy === "date-desc" ? t("txnfilter.dateNewest") : sortBy === "date-asc" ? t("txnfilter.dateOldest") : sortBy === "amount-desc" ? t("txnfilter.amountHigh") : t("txnfilter.amountLow")}
+              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {([
+                ["date-desc", t("txnfilter.dateNewest")],
+                ["date-asc", t("txnfilter.dateOldest")],
+                ["amount-desc", t("txnfilter.amountHigh")],
+                ["amount-asc", t("txnfilter.amountLow")],
+              ] as const).map(([val, label]) => (
+                <DropdownMenuItem key={val} onClick={() => setSortBy(val)}>{label}</DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         {/* KPI Cards */}

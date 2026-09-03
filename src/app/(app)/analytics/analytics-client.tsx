@@ -16,6 +16,7 @@ import { KpiCard } from "@/components/shared/kpi-card";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories, chartPalette } from "@/lib/tokens";
+import { exportCsv } from "@/lib/export-csv";
 import type { Database } from "@/lib/supabase/types";
 
 type Transaction = Database["public"]["Tables"]["transactions"]["Row"];
@@ -42,6 +43,19 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 
 export function AnalyticsClient({ monthTransactions, allTransactions, currentMonth }: AnalyticsClientProps) {
   const { t, locale } = useLocale();
+
+  const handleExport = () => {
+    const rows = monthTransactions.map((txn) => [
+      new Date(txn.date).toISOString(),
+      txn.merchant,
+      categories[txn.category as keyof typeof categories]?.label || txn.category,
+      txn.direction,
+      Number(txn.amount),
+      txn.status,
+    ]);
+    exportCsv(`analytics-${currentMonth}`, ["Date", "Merchant", "Category", "Direction", "Amount", "Status"], rows);
+  };
+
   // KPI calculations
   const totalIncome = monthTransactions.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
   const totalExpenses = monthTransactions.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
@@ -147,10 +161,12 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               <span>{monthLabel}</span>
               <ChevronDown className="h-3.5 w-3.5 opacity-60" />
             </button>
-            <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium">
+            <button
+              onClick={handleExport}
+              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium"
+            >
               <Download className="h-4 w-4" />
               {t("analytics.exportReport")}
-              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
             </button>
           </div>
         }

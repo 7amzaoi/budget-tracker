@@ -13,6 +13,7 @@ import {
 import { TopBar } from "@/components/layout/topbar";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { useLocale } from "@/lib/i18n/locale-context";
+import { exportCsv } from "@/lib/export-csv";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 
@@ -102,6 +103,13 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
   const bestMonth = yearData.reduce((best, d) => d.net > (best?.net || -Infinity) ? d : best, yearData[0]);
   const worstMonth = yearData.reduce((worst, d) => d.net < (worst?.net || Infinity) ? d : worst, yearData[0]);
 
+  const handleExport = () => {
+    const rows = [...yearData]
+      .sort((a, b) => a.month.localeCompare(b.month))
+      .map((d) => [d.month, d.income, d.expenses, d.net, `${d.savingsRate}%`, d.txnCount]);
+    exportCsv(`archive-${selectedYear}`, ["Month", "Income", "Expenses", "Net", "Savings Rate", "Transactions"], rows);
+  };
+
   return (
     <div className="min-h-screen">
       <TopBar
@@ -129,7 +137,10 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                 <option key={y} value={y}>{y}</option>
               ))}
             </select>
-            <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium">
+            <button
+              onClick={handleExport}
+              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium"
+            >
               <Download className="h-4 w-4" />
               {t("archive.exportYear")}
             </button>

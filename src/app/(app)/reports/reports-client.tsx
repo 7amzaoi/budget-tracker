@@ -12,6 +12,8 @@ import {
 import { TopBar } from "@/components/layout/topbar";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { useLocale } from "@/lib/i18n/locale-context";
+import { categories } from "@/lib/tokens";
+import { exportCsv } from "@/lib/export-csv";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
@@ -80,6 +82,22 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
 
   const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
+  const handleExportCsv = () => {
+    const rows = filtered.map((tx) => [
+      new Date(tx.date).toISOString(),
+      tx.merchant,
+      categories[tx.category as keyof typeof categories]?.label || tx.category,
+      tx.direction,
+      Number(tx.amount),
+      tx.status,
+    ]);
+    exportCsv(`report-${range}`, ["Date", "Merchant", "Category", "Direction", "Amount", "Status"], rows);
+  };
+
+  const handlePrint = () => {
+    if (typeof window !== "undefined") window.print();
+  };
+
   return (
     <div className="min-h-screen">
       <TopBar
@@ -88,11 +106,17 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
         showAddTransaction={false}
         actions={
           <div className="flex items-center gap-2">
-            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            <button
+              onClick={handleExportCsv}
+              className="press flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
               <FileDown className="h-4 w-4" />
               {t("reports.downloadCsv")}
             </button>
-            <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium">
+            <button
+              onClick={handlePrint}
+              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium"
+            >
               <Download className="h-4 w-4" />
               {t("reports.downloadPdf")}
             </button>
@@ -262,7 +286,10 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
               <FileDown className="h-6 w-6 mb-2" />
               <h3 className="text-sm font-semibold mb-1">{t("reports.generate")}</h3>
               <p className="text-xs text-white/80 mb-4">{t("reports.subtitle")}</p>
-              <button className="w-full h-9 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-medium transition-colors">
+              <button
+                onClick={handlePrint}
+                className="press w-full h-9 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-medium transition-colors"
+              >
                 {t("reports.downloadPdf")}
               </button>
             </div>

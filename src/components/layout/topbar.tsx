@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Bell, Plus, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Search, Bell, Plus, ChevronDown, Settings as SettingsIcon, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useT } from "@/lib/i18n/locale-context";
+import { createClient } from "@/lib/supabase/client";
 import { LanguageToggle } from "@/components/shared/language-toggle";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import {
@@ -32,6 +35,7 @@ export function TopBar({
   actions,
 }: TopBarProps) {
   const t = useT();
+  const router = useRouter();
   const [txnOpen, setTxnOpen] = useState(false);
   const [txnDirection, setTxnDirection] = useState<"income" | "expense">("expense");
 
@@ -39,6 +43,25 @@ export function TopBar({
     setTxnDirection(direction);
     setTxnOpen(true);
   };
+
+  const handleSignOut = async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  };
+
+  // Cmd/Ctrl+K jumps to the transactions search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        router.push("/transactions");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
 
   const initials = user?.full_name
     ? user.full_name
@@ -68,13 +91,16 @@ export function TopBar({
       {/* Right: Actions */}
       <div className="flex items-center gap-3">
         {/* Search */}
-        <button className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 text-sm text-[var(--text-muted)] hover:border-[var(--text-muted)] transition-colors min-w-[200px]">
+        <Link
+          href="/transactions"
+          className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 text-sm text-[var(--text-muted)] hover:border-[var(--text-muted)] transition-colors min-w-[200px]"
+        >
           <Search className="h-4 w-4" />
           <span>{t("common.search")}</span>
           <kbd className="ms-auto hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] px-1.5 text-[10px] font-medium text-[var(--text-muted)]">
             <span className="text-xs">⌘</span>K
           </kbd>
-        </button>
+        </Link>
 
         {/* Custom actions */}
         {actions}
@@ -83,20 +109,40 @@ export function TopBar({
         <LanguageToggle />
 
         {/* Notifications */}
-        <button className="relative rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--secondary)] transition-colors">
-          <Bell className="h-5 w-5" />
-          <span className="absolute -top-0.5 -end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--expense)] text-[9px] font-bold text-white">
-            3
-          </span>
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="relative rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--secondary)] transition-colors cursor-pointer">
+            <Bell className="h-5 w-5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[240px]">
+            <div className="px-2 py-1.5 text-sm font-semibold text-[var(--text-primary)]">{t("notif.title")}</div>
+            <div className="px-2 py-4 text-center text-xs text-[var(--text-muted)]">{t("notif.empty")}</div>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* User Avatar */}
-        <Avatar className="h-8 w-8 cursor-pointer">
-          <AvatarImage src={user?.avatar_url || undefined} />
-          <AvatarFallback className="bg-[var(--primary)] text-white text-xs font-semibold">
-            {initials}
-          </AvatarFallback>
-        </Avatar>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="cursor-pointer rounded-full outline-none">
+            <Avatar className="h-8 w-8">
+              <AvatarImage src={user?.avatar_url || undefined} />
+              <AvatarFallback className="bg-[var(--primary)] text-white text-xs font-semibold">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[180px]">
+            {user?.full_name && (
+              <div className="px-2 py-1.5 text-sm font-medium text-[var(--text-primary)] truncate">{user.full_name}</div>
+            )}
+            <DropdownMenuItem onClick={() => router.push("/settings")}>
+              <SettingsIcon className="h-4 w-4" />
+              {t("menu.settings")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSignOut} variant="destructive">
+              <LogOut className="h-4 w-4" />
+              {t("menu.signOut")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Add Transaction */}
         {showAddTransaction && (

@@ -531,6 +531,32 @@ export const dictionaries = {
     "form.deleted": "Deleted successfully",
     "form.error": "Something went wrong. Please try again.",
     "form.saving": "Saving…",
+
+    // ── Transaction filters ──
+    "txnfilter.last3": "Last 3 Months",
+    "txnfilter.allTime": "All Time",
+    "txnfilter.allCategories": "All Categories",
+    "txnfilter.dateNewest": "Date: Newest",
+    "txnfilter.dateOldest": "Date: Oldest",
+    "txnfilter.amountHigh": "Amount: High → Low",
+    "txnfilter.amountLow": "Amount: Low → High",
+
+    // ── Change password ──
+    "pw.change": "Change Password",
+    "pw.new": "New Password",
+    "pw.confirm": "Confirm Password",
+    "pw.mismatch": "Passwords do not match",
+    "pw.tooShort": "Password must be at least 8 characters",
+    "pw.changed": "Password changed successfully",
+
+    // ── Account menu / notifications ──
+    "menu.settings": "Settings",
+    "menu.signOut": "Sign Out",
+    "notif.title": "Notifications",
+    "notif.empty": "You're all caught up",
+    "notif.budgetExceeded": "{category} budget exceeded",
+    "notif.budgetNear": "{category} budget almost reached",
+    "notif.debtDue": "{name} payment is due",
   },
 
   ar: {
@@ -1059,6 +1085,32 @@ export const dictionaries = {
     "form.deleted": "تم الحذف بنجاح",
     "form.error": "حدث خطأ ما. حاول مرة أخرى.",
     "form.saving": "جارٍ الحفظ…",
+
+    // ── Transaction filters ──
+    "txnfilter.last3": "آخر ٣ أشهر",
+    "txnfilter.allTime": "كل الفترات",
+    "txnfilter.allCategories": "كل الفئات",
+    "txnfilter.dateNewest": "التاريخ: الأحدث",
+    "txnfilter.dateOldest": "التاريخ: الأقدم",
+    "txnfilter.amountHigh": "المبلغ: من الأعلى",
+    "txnfilter.amountLow": "المبلغ: من الأدنى",
+
+    // ── Change password ──
+    "pw.change": "تغيير كلمة السر",
+    "pw.new": "كلمة السر الجديدة",
+    "pw.confirm": "تأكيد كلمة السر",
+    "pw.mismatch": "كلمتا السر غير متطابقتين",
+    "pw.tooShort": "يجب أن تكون كلمة السر ٨ أحرف على الأقل",
+    "pw.changed": "تم تغيير كلمة السر بنجاح",
+
+    // ── Account menu / notifications ──
+    "menu.settings": "الإعدادات",
+    "menu.signOut": "تسجيل الخروج",
+    "notif.title": "الإشعارات",
+    "notif.empty": "لا يوجد جديد",
+    "notif.budgetExceeded": "تجاوزت ميزانية {category}",
+    "notif.budgetNear": "اقتربت من ميزانية {category}",
+    "notif.debtDue": "استحقاق دفعة {name}",
   },
 } as const;
 

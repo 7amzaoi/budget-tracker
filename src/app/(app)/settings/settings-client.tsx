@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TopBar } from "@/components/layout/topbar";
+import { ChangePasswordDialog } from "@/components/settings/change-password-dialog";
 import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
@@ -60,6 +61,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
   const toast = useToast();
   const supabase = createClient();
   const [activeTab, setActiveTab] = useState("profile");
+  const [pwOpen, setPwOpen] = useState(false);
 
   // Profile
   const [name, setName] = useState(user.full_name);
@@ -417,7 +419,10 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                       <p className="text-xs text-[var(--text-muted)]">{t("settings.passwordDesc")}</p>
                     </div>
                   </div>
-                  <button className="text-xs font-medium border border-[var(--border)] rounded-lg px-3 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--secondary)]">
+                  <button
+                    onClick={() => setPwOpen(true)}
+                    className="press text-xs font-medium border border-[var(--border)] rounded-lg px-3 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--secondary)]"
+                  >
                     {t("settings.change")}
                   </button>
                 </div>
@@ -475,7 +480,10 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                   </div>
                 ))}
               </div>
-              <button className="mt-4 w-full flex items-center justify-center gap-1.5 h-9 rounded-lg border border-dashed border-[var(--primary)]/30 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors">
+              <button
+                onClick={() => router.push("/wallet")}
+                className="press mt-4 w-full flex items-center justify-center gap-1.5 h-9 rounded-lg border border-dashed border-[var(--primary)]/30 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors"
+              >
                 {t("settings.connectNew")}
               </button>
             </div>
@@ -513,6 +521,8 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
           </div>
         </div>
       </div>
+
+      <ChangePasswordDialog open={pwOpen} onClose={() => setPwOpen(false)} />
     </div>
   );
 }
