@@ -30,7 +30,6 @@ interface DashboardProps {
   budgets: Budget[];
   goals: Goal[];
   accounts: Account[];
-  userId: string;
 }
 
 const categoryIcons: Record<string, LucideIcon> = {

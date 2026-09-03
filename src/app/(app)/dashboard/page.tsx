@@ -3,11 +3,9 @@ import { DashboardClient } from "./dashboard-client";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return null;
-
-  // Fetch all dashboard data in parallel
+  // Auth is already enforced by middleware; RLS scopes every query to this
+  // user, so we skip the extra auth.getUser() network round-trip here.
   const currentMonth = new Date().toISOString().slice(0, 7);
   const startOfMonth = `${currentMonth}-01T00:00:00.000Z`;
 
@@ -21,27 +19,15 @@ export default async function DashboardPage() {
     supabase
       .from("transactions")
       .select("*")
-      .eq("user_id", user.id)
       .gte("date", startOfMonth)
       .order("date", { ascending: false }),
     supabase
       .from("budgets")
       .select("*")
-      .eq("user_id", user.id)
       .eq("month", currentMonth),
-    supabase
-      .from("goals")
-      .select("*")
-      .eq("user_id", user.id),
-    supabase
-      .from("accounts")
-      .select("*")
-      .eq("user_id", user.id),
-    supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single(),
+    supabase.from("goals").select("*"),
+    supabase.from("accounts").select("*"),
+    supabase.from("profiles").select("*").limit(1).maybeSingle(),
   ]);
 
   return (
@@ -51,7 +37,6 @@ export default async function DashboardPage() {
       budgets={budgets || []}
       goals={goals || []}
       accounts={accounts || []}
-      userId={user.id}
     />
   );
 }

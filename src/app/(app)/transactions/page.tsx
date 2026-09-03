@@ -3,27 +3,17 @@ import { TransactionsClient } from "./transactions-client";
 
 export default async function TransactionsPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return null;
-
+  // Auth enforced by middleware; RLS scopes queries to the current user.
   const [{ data: transactions }, { data: accounts }] = await Promise.all([
-    supabase
-      .from("transactions")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false }),
-    supabase
-      .from("accounts")
-      .select("*")
-      .eq("user_id", user.id),
+    supabase.from("transactions").select("*").order("date", { ascending: false }),
+    supabase.from("accounts").select("*"),
   ]);
 
   return (
     <TransactionsClient
       transactions={transactions || []}
       accounts={accounts || []}
-      userId={user.id}
     />
   );
 }

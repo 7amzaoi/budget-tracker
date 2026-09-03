@@ -33,7 +33,6 @@ type Account = Database["public"]["Tables"]["accounts"]["Row"];
 interface TransactionsClientProps {
   transactions: Transaction[];
   accounts: Account[];
-  userId: string;
 }
 
 const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement> & { strokeWidth?: number }>> = {
@@ -50,7 +49,7 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 
 const PAGE_SIZE = 10;
 
-export function TransactionsClient({ transactions, accounts, userId: _userId }: TransactionsClientProps) {
+export function TransactionsClient({ transactions, accounts }: TransactionsClientProps) {
   const { t } = useLocale();
   const router = useRouter();
   const toast = useToast();
