@@ -207,10 +207,11 @@
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ── Motion micro-interactions ── */
-/* Subtle lift on hover for interactive cards */
+/* Subtle lift on hover for interactive cards.
+   No persistent `will-change` — promoting dozens of cards to their own
+   compositor layers causes scroll jank. */
 .card-interactive {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  will-change: transform;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 .card-interactive:hover {
   transform: translateY(-3px);

@@ -67,13 +67,14 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
     if (!el) return;
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) {
-      gsap.set(el.children, { opacity: 1, x: 0 });
+      gsap.set(el.children, { opacity: 1, clearProps: "transform" });
       return;
     }
     const tween = gsap.fromTo(
       el.children,
       { opacity: 0, x: -12 },
-      { opacity: 1, x: 0, duration: 0.35, stagger: 0.04, ease: "power2.out", delay: 0.1 }
+      { opacity: 1, x: 0, duration: 0.35, stagger: 0.04, ease: "power2.out", delay: 0.1,
+        clearProps: "transform" }
     );
     return () => {
       tween.kill();

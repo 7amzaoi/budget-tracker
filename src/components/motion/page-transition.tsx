@@ -18,14 +18,16 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) {
-      gsap.set(el, { opacity: 1, y: 0 });
+      gsap.set(el, { opacity: 1, clearProps: "transform" });
       return;
     }
 
+    // Opacity-only fade — no transform, so the tall page content is never
+    // promoted to its own compositor layer (which hurt scroll performance).
     const tween = gsap.fromTo(
       el,
-      { opacity: 0, y: 12 },
-      { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }
+      { opacity: 0 },
+      { opacity: 1, duration: 0.22, ease: "power1.out" }
     );
 
     return () => {
