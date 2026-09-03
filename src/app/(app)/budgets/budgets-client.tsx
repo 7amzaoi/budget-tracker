@@ -58,6 +58,22 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
   const [addOpen, setAddOpen] = useState(false);
   const [editBudget, setEditBudget] = useState<Budget | null>(null);
   const [deleteBudget, setDeleteBudget] = useState<Budget | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "onTrack" | "almostReached" | "exceeded">("all");
+  const [sortBy, setSortBy] = useState<"spent-desc" | "spent-asc" | "pct-desc">("spent-desc");
+
+  // Month options: current month + previous 11
+  const monthOptions = useMemo(() => {
+    const opts: string[] = [];
+    const base = new Date();
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+      opts.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+    }
+    return opts;
+  }, []);
+
+  const goToMonth = (m: string) => router.push(`/budgets?month=${m}`);
 
   const handleDelete = async () => {
     if (!deleteBudget) return;
@@ -92,6 +108,24 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
     });
   }, [budgets, spentByCategory]);
 
+  // Apply search / status filter / sort for display
+  const displayedBudgets = useMemo(() => {
+    let list = enrichedBudgets;
+    if (statusFilter !== "all") list = list.filter((b) => b.status === statusFilter);
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter((b) => {
+        const label = categories[b.category as keyof typeof categories]?.label || b.category;
+        return label.toLowerCase().includes(q) || b.category.toLowerCase().includes(q);
+      });
+    }
+    return [...list].sort((a, b) => {
+      if (sortBy === "spent-asc") return a.spent - b.spent;
+      if (sortBy === "pct-desc") return b.pct - a.pct;
+      return b.spent - a.spent;
+    });
+  }, [enrichedBudgets, statusFilter, search, sortBy]);
+
   // Summary
   const totalBudget = enrichedBudgets.reduce((s, b) => s + b.limit, 0);
   const totalSpent = enrichedBudgets.reduce((s, b) => s + b.spent, 0);
@@ -121,23 +155,72 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
         showAddTransaction={false}
         actions={
           <div className="flex items-center gap-3">
-            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors">
-              <Calendar className="h-4 w-4" />
-              {monthLabel}
-              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-            </button>
-            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
-              <Search className="h-4 w-4" />
-              {t("budgets.searchBudgets")}
-            </button>
-            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
-              <SlidersHorizontal className="h-4 w-4" />
-              {t("budgets.filter")}
-            </button>
-            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
-              <ArrowUpDown className="h-4 w-4" />
-              {t("budgets.sort")}
-            </button>
+            {/* Month */}
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors cursor-pointer">
+                <Calendar className="h-4 w-4" />
+                {monthLabel}
+                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-[320px] overflow-y-auto">
+                {monthOptions.map((m) => (
+                  <DropdownMenuItem key={m} onClick={() => goToMonth(m)}>
+                    {new Date(m + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
+              <input
+                type="text"
+                placeholder={t("budgets.searchBudgets")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-9 w-40 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] ps-9 pe-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30"
+              />
+            </div>
+
+            {/* Status filter */}
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] cursor-pointer">
+                <SlidersHorizontal className="h-4 w-4" />
+                {statusFilter === "all" ? t("budgets.filter")
+                  : statusFilter === "onTrack" ? t("budgets.statusOnTrack")
+                  : statusFilter === "almostReached" ? t("budgets.statusAlmostReached")
+                  : t("budgets.statusExceeded")}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {([
+                  ["all", t("txnfilter.allTime")],
+                  ["onTrack", t("budgets.statusOnTrack")],
+                  ["almostReached", t("budgets.statusAlmostReached")],
+                  ["exceeded", t("budgets.statusExceeded")],
+                ] as const).map(([val, label]) => (
+                  <DropdownMenuItem key={val} onClick={() => setStatusFilter(val)}>{label}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Sort */}
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] cursor-pointer">
+                <ArrowUpDown className="h-4 w-4" />
+                {t("budgets.sort")}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {([
+                  ["spent-desc", t("txnfilter.amountHigh")],
+                  ["spent-asc", t("txnfilter.amountLow")],
+                  ["pct-desc", `${t("budgets.spent")} %`],
+                ] as const).map(([val, label]) => (
+                  <DropdownMenuItem key={val} onClick={() => setSortBy(val)}>{label}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <button
               onClick={() => setAddOpen(true)}
               className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
@@ -221,7 +304,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
             {/* Budget Category Cards */}
             <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {enrichedBudgets.map((budget) => {
+              {displayedBudgets.map((budget) => {
                 const cat = categories[budget.category as keyof typeof categories];
                 const IconComp = categoryIcons[budget.category] || MoreHorizontal;
                 const color = cat?.color || "#9CA3AF";
@@ -319,7 +402,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                 );
               })}
 
-              {enrichedBudgets.length === 0 && (
+              {displayedBudgets.length === 0 && (
                 <div className="col-span-full py-12 text-center text-sm text-[var(--text-muted)]">
                   {t("budgets.noBudgets")}
                 </div>
