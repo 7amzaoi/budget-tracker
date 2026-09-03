@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import {
   User, Lock, Bell, Palette, DollarSign, Globe, Shield, CreditCard,
-  Smartphone, ChevronRight, Check, Save, ArrowRight,
-  Settings as SettingsIcon, HelpCircle, MoreVertical,
+  Smartphone, Check, Save,
+  Settings as SettingsIcon, MoreVertical,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TopBar } from "@/components/layout/topbar";
+import { useToast } from "@/components/ui/toast";
+import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
@@ -22,6 +26,16 @@ interface SettingsClientProps {
     full_name: string;
     avatar_url: string | null;
     currency: string;
+    language: "en" | "ar";
+    theme: "light" | "dark" | "system";
+    date_format: string;
+    time_format: "12h" | "24h";
+  };
+  notifPrefs: {
+    email_notifications: boolean;
+    budget_alerts: boolean;
+    spending_alerts: boolean;
+    goal_updates: boolean;
   };
   accounts: Account[];
 }
@@ -39,23 +53,98 @@ const settingsTabs: { id: string; labelKey: TranslationKey; descKey: Translation
   { id: "subscription", labelKey: "settings.navSubscription", descKey: "settings.navSubscriptionDesc", icon: Smartphone },
 ];
 
-export function SettingsClient({ user, accounts }: SettingsClientProps) {
-  const { t, locale, setLocale } = useLocale();
+export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientProps) {
+  const { t, setLocale } = useLocale();
+  const { setTheme } = useTheme();
+  const router = useRouter();
+  const toast = useToast();
+  const supabase = createClient();
   const [activeTab, setActiveTab] = useState("profile");
+
+  // Profile
   const [name, setName] = useState(user.full_name);
   const [email] = useState(user.email);
-  const [phone, setPhone] = useState("+1 (555) 123-4567");
+  const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("New York, USA");
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // Preferences
+  const [currency, setCurrency] = useState(user.currency);
+  const [language, setLanguage] = useState<"en" | "ar">(user.language);
+  const [appearance, setAppearance] = useState<"light" | "dark" | "system">(user.theme);
+  const [dateFormat, setDateFormat] = useState(user.date_format);
+  const [timeFormat, setTimeFormat] = useState<"12h" | "24h">(user.time_format);
+  const [savingPrefs, setSavingPrefs] = useState(false);
 
   // Notification states
-  const [emailNotif, setEmailNotif] = useState(true);
-  const [budgetAlerts, setBudgetAlerts] = useState(true);
-  const [spendingAlerts, setSpendingAlerts] = useState(true);
-  const [goalUpdates, setGoalUpdates] = useState(true);
+  const [emailNotif, setEmailNotif] = useState(notifPrefs.email_notifications);
+  const [budgetAlerts, setBudgetAlerts] = useState(notifPrefs.budget_alerts);
+  const [spendingAlerts, setSpendingAlerts] = useState(notifPrefs.spending_alerts);
+  const [goalUpdates, setGoalUpdates] = useState(notifPrefs.goal_updates);
+  const [savingNotif, setSavingNotif] = useState(false);
 
   const initials = name
     ? name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     : "U";
+
+  const handleSaveProfile = async () => {
+    setSavingProfile(true);
+    try {
+      const { error } = await supabase.from("profiles").update({ full_name: name.trim() }).eq("id", user.id);
+      if (error) throw error;
+      toast(t("form.saved"));
+      router.refresh();
+    } catch {
+      toast(t("form.error"), "error");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleSavePrefs = async () => {
+    setSavingPrefs(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          currency,
+          language,
+          theme: appearance,
+          date_format: dateFormat,
+          time_format: timeFormat,
+        })
+        .eq("id", user.id);
+      if (error) throw error;
+      // Apply live
+      setLocale(language);
+      setTheme(appearance);
+      toast(t("form.saved"));
+      router.refresh();
+    } catch {
+      toast(t("form.error"), "error");
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
+  const handleSaveNotif = async () => {
+    setSavingNotif(true);
+    try {
+      const { error } = await supabase.from("notification_preferences").upsert({
+        id: user.id,
+        email_notifications: emailNotif,
+        budget_alerts: budgetAlerts,
+        spending_alerts: spendingAlerts,
+        goal_updates: goalUpdates,
+      });
+      if (error) throw error;
+      toast(t("form.saved"));
+    } catch {
+      toast(t("form.error"), "error");
+    } finally {
+      setSavingNotif(false);
+    }
+  };
 
   return (
     <div className="min-h-screen">
@@ -153,8 +242,14 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
               </div>
 
               <div className="flex justify-end">
-                <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
-                  <Save className="h-4 w-4" />
+                <button
+                  onClick={handleSaveProfile}
+                  disabled={savingProfile}
+                  className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors disabled:opacity-60"
+                >
+                  {savingProfile
+                    ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    : <Save className="h-4 w-4" />}
                   {t("settings.saveChanges")}
                 </button>
               </div>
@@ -167,19 +262,23 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.currency")}</label>
-                  <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
-                    <option>USD - US Dollar</option>
-                    <option>EUR - Euro</option>
-                    <option>GBP - British Pound</option>
-                    <option>JOD - Jordanian Dinar</option>
-                    <option>AED - UAE Dirham</option>
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
+                  >
+                    <option value="USD">USD - US Dollar</option>
+                    <option value="EUR">EUR - Euro</option>
+                    <option value="GBP">GBP - British Pound</option>
+                    <option value="JOD">JOD - Jordanian Dinar</option>
+                    <option value="AED">AED - UAE Dirham</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.language")}</label>
                   <select
-                    value={locale}
-                    onChange={(e) => setLocale(e.target.value as "en" | "ar")}
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as "en" | "ar")}
                     className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
                   >
                     <option value="en">English</option>
@@ -191,10 +290,14 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.appearance")}</label>
-                  <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
-                    <option>{t("settings.lightMode")}</option>
-                    <option>{t("settings.darkMode")}</option>
-                    <option>{t("settings.system")}</option>
+                  <select
+                    value={appearance}
+                    onChange={(e) => { const v = e.target.value as "light" | "dark" | "system"; setAppearance(v); setTheme(v); }}
+                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
+                  >
+                    <option value="light">{t("settings.lightMode")}</option>
+                    <option value="dark">{t("settings.darkMode")}</option>
+                    <option value="system">{t("settings.system")}</option>
                   </select>
                 </div>
                 <div>
@@ -211,23 +314,36 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
               <div className="grid grid-cols-2 gap-4 mb-5">
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.dateFormat")}</label>
-                  <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
-                    <option>May 31, 2025</option>
-                    <option>31/05/2025</option>
-                    <option>2025-05-31</option>
+                  <select
+                    value={dateFormat}
+                    onChange={(e) => setDateFormat(e.target.value)}
+                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
+                  >
+                    <option value="MMM D, YYYY">May 31, 2025</option>
+                    <option value="DD/MM/YYYY">31/05/2025</option>
+                    <option value="YYYY-MM-DD">2025-05-31</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.timeFormat")}</label>
-                  <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
-                    <option>12-Hour (AM/PM)</option>
-                    <option>24-Hour</option>
+                  <select
+                    value={timeFormat}
+                    onChange={(e) => setTimeFormat(e.target.value as "12h" | "24h")}
+                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
+                  >
+                    <option value="12h">12-Hour (AM/PM)</option>
+                    <option value="24h">24-Hour</option>
                   </select>
                 </div>
               </div>
 
               <div className="flex justify-end">
-                <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+                <button
+                  onClick={handleSavePrefs}
+                  disabled={savingPrefs}
+                  className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors disabled:opacity-60"
+                >
+                  {savingPrefs && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
                   {t("settings.savePreferences")}
                 </button>
               </div>
@@ -275,7 +391,12 @@ export function SettingsClient({ user, accounts }: SettingsClientProps) {
               </div>
 
               <div className="flex justify-end mt-5">
-                <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+                <button
+                  onClick={handleSaveNotif}
+                  disabled={savingNotif}
+                  className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-5 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors disabled:opacity-60"
+                >
+                  {savingNotif && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
                   {t("settings.saveNotifications")}
                 </button>
               </div>

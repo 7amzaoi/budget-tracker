@@ -18,6 +18,12 @@ export default async function SettingsPage() {
     .select("*")
     .eq("user_id", user.id);
 
+  const { data: notifPrefs } = await supabase
+    .from("notification_preferences")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
   return (
     <SettingsClient
       user={{
@@ -26,6 +32,16 @@ export default async function SettingsPage() {
         full_name: profile?.full_name || "",
         avatar_url: profile?.avatar_url || null,
         currency: profile?.currency || "USD",
+        language: profile?.language || "en",
+        theme: profile?.theme || "system",
+        date_format: profile?.date_format || "MMM D, YYYY",
+        time_format: profile?.time_format || "12h",
+      }}
+      notifPrefs={{
+        email_notifications: notifPrefs?.email_notifications ?? true,
+        budget_alerts: notifPrefs?.budget_alerts ?? true,
+        spending_alerts: notifPrefs?.spending_alerts ?? true,
+        goal_updates: notifPrefs?.goal_updates ?? true,
       }}
       accounts={accounts || []}
     />

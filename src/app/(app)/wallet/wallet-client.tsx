@@ -1,16 +1,29 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Plus, MoreVertical, Eye, EyeOff, ArrowUpRight, ArrowDownRight,
   Wallet, CreditCard, Landmark, Banknote, PiggyBank, TrendingUp,
-  ArrowRight, ChevronDown, Send, ArrowDownCircle, ArrowUpCircle,
-  RefreshCw,
+  ArrowRight, Send, ArrowDownCircle, ArrowUpCircle,
+  RefreshCw, Pencil, Trash2,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { TopBar } from "@/components/layout/topbar";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { AccountDialog } from "@/components/wallet/account-dialog";
+import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
@@ -50,6 +63,32 @@ const accountTypeKeys: Record<string, TranslationKey> = {
 
 export function WalletClient({ accounts, transactions }: WalletClientProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
+  const toast = useToast();
+  const supabase = createClient();
+  const [addOpen, setAddOpen] = useState(false);
+  const [editAccount, setEditAccount] = useState<Account | null>(null);
+  const [deleteAccount, setDeleteAccount] = useState<Account | null>(null);
+  const [showBalance, setShowBalance] = useState(true);
+  const [txnOpen, setTxnOpen] = useState(false);
+  const [txnDirection, setTxnDirection] = useState<"income" | "expense">("expense");
+
+  const openTxn = (direction: "income" | "expense") => {
+    setTxnDirection(direction);
+    setTxnOpen(true);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteAccount) return;
+    const { error } = await supabase.from("accounts").delete().eq("id", deleteAccount.id);
+    if (error) {
+      toast(t("form.error"), "error");
+      return;
+    }
+    toast(t("form.deleted"));
+    router.refresh();
+  };
+
   const totalBalance = accounts.reduce((s, a) => s + Number(a.balance), 0);
   const monthIncome = transactions.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
   const monthExpenses = transactions.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
@@ -83,7 +122,10 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
         subtitle={t("wallet.subtitle")}
         showAddTransaction={false}
         actions={
-          <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+          <button
+            onClick={() => setAddOpen(true)}
+            className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
+          >
             <Plus className="h-4 w-4" />
             {t("wallet.addAccountBtn")}
           </button>
@@ -95,12 +137,16 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
         <div className="rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[#8B7CF7] p-6 text-white" style={{ boxShadow: "0 8px 32px rgba(108,92,231,0.25)" }}>
           <div className="flex items-center justify-between mb-1">
             <p className="text-sm text-white/70">{t("wallet.totalBalance")}</p>
-            <button className="text-white/60 hover:text-white/90 transition-colors">
-              <Eye className="h-4 w-4" />
+            <button
+              onClick={() => setShowBalance((v) => !v)}
+              className="text-white/60 hover:text-white/90 transition-colors"
+              aria-label="Toggle balance visibility"
+            >
+              {showBalance ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
             </button>
           </div>
           <p className="text-4xl font-bold tracking-tight">
-            $<AnimatedCounter value={totalBalance} />
+            {showBalance ? <>$<AnimatedCounter value={totalBalance} /></> : "••••••"}
           </p>
           <div className="flex items-center gap-6 mt-4">
             <div className="flex items-center gap-2">
@@ -129,7 +175,8 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
           {quickActions.map((action) => (
             <button
               key={action.key}
-              className="flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 hover:border-[var(--primary)]/30 hover:shadow-sm transition-all"
+              onClick={() => openTxn(action.key === "receive" ? "income" : "expense")}
+              className="press flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 hover:border-[var(--primary)]/30 hover:shadow-sm transition-all"
             >
               <div
                 className="flex h-11 w-11 items-center justify-center rounded-xl"
@@ -180,9 +227,21 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                             </p>
                           </div>
                         </div>
-                        <button className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
-                          <MoreVertical className="h-4 w-4" />
-                        </button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger className="text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                            <MoreVertical className="h-4 w-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditAccount(account)}>
+                              <Pencil className="h-4 w-4" />
+                              {t("form.edit")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setDeleteAccount(account)} variant="destructive">
+                              <Trash2 className="h-4 w-4" />
+                              {t("form.delete")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
 
                       <div className="flex items-end justify-between">
@@ -209,7 +268,10 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                 })}
 
                 {/* Add Account Card */}
-                <button className="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--bg-card)]/50 p-5 flex flex-col items-center justify-center gap-2 min-h-[140px] hover:border-[var(--primary)]/40 hover:bg-[var(--accent)] transition-all">
+                <button
+                  onClick={() => setAddOpen(true)}
+                  className="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--bg-card)]/50 p-5 flex flex-col items-center justify-center gap-2 min-h-[140px] hover:border-[var(--primary)]/40 hover:bg-[var(--accent)] transition-all"
+                >
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent)]">
                     <Plus className="h-5 w-5 text-[var(--primary)]" />
                   </div>
@@ -222,9 +284,9 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("wallet.recentTransactions")}</h3>
-                <button className="text-sm font-medium text-[var(--primary)] hover:underline flex items-center gap-1">
+                <Link href="/transactions" className="text-sm font-medium text-[var(--primary)] hover:underline flex items-center gap-1">
                   {t("wallet.viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                </button>
+                </Link>
               </div>
               <div className="space-y-3">
                 {recentTxns.map((txn) => {
@@ -370,6 +432,22 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
           </div>
         </div>
       </div>
+
+      <AccountDialog open={addOpen} onClose={() => setAddOpen(false)} />
+      <AccountDialog open={!!editAccount} onClose={() => setEditAccount(null)} account={editAccount} />
+      <ConfirmDialog
+        open={!!deleteAccount}
+        onClose={() => setDeleteAccount(null)}
+        onConfirm={handleDelete}
+        title={t("form.deleteAccount")}
+        message={t("form.deleteAccountConfirm")}
+      />
+      <TransactionDialog
+        open={txnOpen}
+        onClose={() => setTxnOpen(false)}
+        defaultDirection={txnDirection}
+        accounts={accounts}
+      />
     </div>
   );
 }
