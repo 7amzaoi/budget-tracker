@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Plus, MoreVertical, Calendar, DollarSign, TrendingDown, Percent,
   ArrowRight, ChevronDown, CreditCard, Banknote, Home, Car,
   GraduationCap, FileText, ArrowDown, AlertTriangle, CheckCircle2,
-  Target, Zap, BarChart3,
+  Target, Zap, BarChart3, Pencil, Trash2,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
@@ -15,6 +16,16 @@ import { TopBar } from "@/components/layout/topbar";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { DebtDialog, PaymentDialog } from "@/components/debts/debt-dialogs";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { debtTypes } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -39,6 +50,25 @@ const debtIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement
 
 export function DebtsClient({ debts, payments }: DebtsClientProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
+  const toast = useToast();
+  const supabase = createClient();
+  const [addOpen, setAddOpen] = useState(false);
+  const [editDebt, setEditDebt] = useState<Debt | null>(null);
+  const [deleteDebt, setDeleteDebt] = useState<Debt | null>(null);
+  const [payDebt, setPayDebt] = useState<Debt | null>(null);
+
+  const handleDelete = async () => {
+    if (!deleteDebt) return;
+    const { error } = await supabase.from("debts").delete().eq("id", deleteDebt.id);
+    if (error) {
+      toast(t("form.error"), "error");
+      return;
+    }
+    toast(t("form.deleted"));
+    router.refresh();
+  };
+
   // Enrich debts
   const enrichedDebts = useMemo(() => {
     return debts.map((d) => {
@@ -102,7 +132,10 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
         subtitle={t("debts.subtitle")}
         showAddTransaction={false}
         actions={
-          <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+          <button
+            onClick={() => setAddOpen(true)}
+            className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
+          >
             <Plus className="h-4 w-4" />
             {t("debts.addNew")}
           </button>
@@ -187,7 +220,21 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                         )}>
                           {debt.status === "paid_off" ? t("debts.statusPaidOff") : debt.status === "delinquent" ? t("debts.statusOverdue") : t("debts.statusActive")}
                         </span>
-                        <button className="text-[var(--text-muted)]"><MoreVertical className="h-4 w-4" /></button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer">
+                            <MoreVertical className="h-4 w-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditDebt(debt)}>
+                              <Pencil className="h-4 w-4" />
+                              {t("form.edit")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setDeleteDebt(debt)} variant="destructive">
+                              <Trash2 className="h-4 w-4" />
+                              {t("form.delete")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
 
@@ -233,7 +280,10 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                     </div>
 
                     {isActive && (
-                      <button className="mt-3 w-full flex items-center justify-center gap-1.5 h-8 rounded-lg border border-[var(--primary)]/20 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors">
+                      <button
+                        onClick={() => setPayDebt(debt)}
+                        className="press mt-3 w-full flex items-center justify-center gap-1.5 h-8 rounded-lg border border-[var(--primary)]/20 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors"
+                      >
                         <DollarSign className="h-3.5 w-3.5" />
                         {t("debts.makePayment")}
                       </button>
@@ -426,6 +476,17 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
           </div>
         </div>
       </div>
+
+      <DebtDialog open={addOpen} onClose={() => setAddOpen(false)} />
+      <DebtDialog open={!!editDebt} onClose={() => setEditDebt(null)} debt={editDebt} />
+      <PaymentDialog open={!!payDebt} onClose={() => setPayDebt(null)} debt={payDebt} />
+      <ConfirmDialog
+        open={!!deleteDebt}
+        onClose={() => setDeleteDebt(null)}
+        onConfirm={handleDelete}
+        title={t("form.deleteDebt")}
+        message={t("form.deleteDebtConfirm")}
+      />
     </div>
   );
 }

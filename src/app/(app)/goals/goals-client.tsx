@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Plus, MoreVertical, Calendar, DollarSign, TrendingUp, Target,
-  ArrowRight, ChevronDown, ArrowUp,
+  ChevronDown, ArrowUp, Pencil, Trash2,
   Shield, Plane, Laptop, Car, GraduationCap, Home,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
@@ -11,6 +12,16 @@ import { TopBar } from "@/components/layout/topbar";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { GoalDialog, ContributeDialog } from "@/components/goals/goal-dialogs";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { goalColors } from "@/lib/tokens";
 import type { Database } from "@/lib/supabase/types";
@@ -34,6 +45,25 @@ const goalIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement
 
 export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
+  const toast = useToast();
+  const supabase = createClient();
+  const [addOpen, setAddOpen] = useState(false);
+  const [editGoal, setEditGoal] = useState<Goal | null>(null);
+  const [deleteGoal, setDeleteGoal] = useState<Goal | null>(null);
+  const [contributeGoal, setContributeGoal] = useState<Goal | null>(null);
+
+  const handleDelete = async () => {
+    if (!deleteGoal) return;
+    const { error } = await supabase.from("goals").delete().eq("id", deleteGoal.id);
+    if (error) {
+      toast(t("form.error"), "error");
+      return;
+    }
+    toast(t("form.deleted"));
+    router.refresh();
+  };
+
   // Enrich goals with progress
   const enrichedGoals = useMemo(() => {
     return goals.map((g, i) => {
@@ -92,7 +122,10 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
         subtitle={t("goals.subtitle")}
         showAddTransaction={false}
         actions={
-          <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+          <button
+            onClick={() => setAddOpen(true)}
+            className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
+          >
             <Plus className="h-4 w-4" />
             {t("goals.addNew")}
           </button>
@@ -173,9 +206,21 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                         </div>
                         <span className="text-sm font-semibold text-[var(--text-primary)]">{goal.name}</span>
                       </div>
-                      <button className="text-[var(--text-muted)] hover:text-[var(--text-secondary)]">
-                        <MoreVertical className="h-4 w-4" />
-                      </button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer">
+                          <MoreVertical className="h-4 w-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setEditGoal(goal)}>
+                            <Pencil className="h-4 w-4" />
+                            {t("form.edit")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setDeleteGoal(goal)} variant="destructive">
+                            <Trash2 className="h-4 w-4" />
+                            {t("form.delete")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
 
                     {/* Amount */}
@@ -217,7 +262,10 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                     </div>
 
                     {/* Add Money Button */}
-                    <button className="mt-4 w-full flex items-center justify-center gap-1.5 h-9 rounded-lg border border-[var(--primary)]/20 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors">
+                    <button
+                      onClick={() => setContributeGoal(goal)}
+                      className="press mt-4 w-full flex items-center justify-center gap-1.5 h-9 rounded-lg border border-[var(--primary)]/20 text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors"
+                    >
                       <Plus className="h-4 w-4" />
                       {t("goals.addMoney")}
                     </button>
@@ -240,7 +288,10 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                   {t("goals.bannerText")}
                 </p>
               </div>
-              <button className="shrink-0 flex items-center gap-1.5 h-10 rounded-lg bg-white text-[var(--primary)] px-5 text-sm font-semibold hover:bg-white/90 transition-colors">
+              <button
+                onClick={() => enrichedGoals.length > 0 ? setContributeGoal(enrichedGoals[0]) : setAddOpen(true)}
+                className="press shrink-0 flex items-center gap-1.5 h-10 rounded-lg bg-white text-[var(--primary)] px-5 text-sm font-semibold hover:bg-white/90 transition-colors"
+              >
                 {t("goals.makeContribution")}
               </button>
             </div>
@@ -333,6 +384,17 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
           </div>
         </div>
       </div>
+
+      <GoalDialog open={addOpen} onClose={() => setAddOpen(false)} />
+      <GoalDialog open={!!editGoal} onClose={() => setEditGoal(null)} goal={editGoal} />
+      <ContributeDialog open={!!contributeGoal} onClose={() => setContributeGoal(null)} goal={contributeGoal} />
+      <ConfirmDialog
+        open={!!deleteGoal}
+        onClose={() => setDeleteGoal(null)}
+        onConfirm={handleDelete}
+        title={t("form.deleteGoal")}
+        message={t("form.deleteGoalConfirm")}
+      />
     </div>
   );
 }

@@ -1,16 +1,27 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search, SlidersHorizontal, ArrowUpDown, Plus, Calendar, ChevronDown,
   Pencil, Info, ArrowRight, Lightbulb, AlertCircle, TrendingUp,
   Utensils, Car, ShoppingBag, Zap, Music, Heart, Coffee, Plane,
-  DollarSign, MoreHorizontal,
+  DollarSign, MoreHorizontal, MoreVertical, Trash2,
 } from "lucide-react";
 import { TopBar } from "@/components/layout/topbar";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
+import { BudgetDialog } from "@/components/budgets/budget-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -41,6 +52,24 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 
 export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsClientProps) {
   const { t, locale } = useLocale();
+  const router = useRouter();
+  const toast = useToast();
+  const supabase = createClient();
+  const [addOpen, setAddOpen] = useState(false);
+  const [editBudget, setEditBudget] = useState<Budget | null>(null);
+  const [deleteBudget, setDeleteBudget] = useState<Budget | null>(null);
+
+  const handleDelete = async () => {
+    if (!deleteBudget) return;
+    const { error } = await supabase.from("budgets").delete().eq("id", deleteBudget.id);
+    if (error) {
+      toast(t("form.error"), "error");
+      return;
+    }
+    toast(t("form.deleted"));
+    router.refresh();
+  };
+
   // Calculate spent per category from transactions
   const spentByCategory = useMemo(() => {
     const map: Record<string, number> = {};
@@ -109,7 +138,10 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
               <ArrowUpDown className="h-4 w-4" />
               {t("budgets.sort")}
             </button>
-            <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
+            <button
+              onClick={() => setAddOpen(true)}
+              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
+            >
               <Plus className="h-4 w-4" />
               {t("budgets.addNew")}
             </button>
@@ -231,9 +263,21 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                           </span>
                         </div>
                       </div>
-                      <button className="text-[var(--text-muted)] hover:text-[var(--text-secondary)]">
-                        <Pencil className="h-4 w-4" />
-                      </button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer">
+                          <MoreVertical className="h-4 w-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setEditBudget(budget)}>
+                            <Pencil className="h-4 w-4" />
+                            {t("form.edit")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setDeleteBudget(budget)} variant="destructive">
+                            <Trash2 className="h-4 w-4" />
+                            {t("form.delete")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
 
                     {/* Progress ring + stats */}
@@ -386,6 +430,16 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
           </div>
         </div>
       </div>
+
+      <BudgetDialog open={addOpen} onClose={() => setAddOpen(false)} defaultMonth={currentMonth} />
+      <BudgetDialog open={!!editBudget} onClose={() => setEditBudget(null)} budget={editBudget} defaultMonth={currentMonth} />
+      <ConfirmDialog
+        open={!!deleteBudget}
+        onClose={() => setDeleteBudget(null)}
+        onConfirm={handleDelete}
+        title={t("form.deleteBudget")}
+        message={t("form.deleteBudgetConfirm")}
+      />
     </div>
   );
 }
