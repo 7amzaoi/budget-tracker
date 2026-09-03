@@ -274,6 +274,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                     <option value="GBP">GBP - British Pound</option>
                     <option value="JOD">JOD - Jordanian Dinar</option>
                     <option value="AED">AED - UAE Dirham</option>
+                    <option value="TRY">TRY - Turkish Lira</option>
                   </select>
                 </div>
                 <div>
