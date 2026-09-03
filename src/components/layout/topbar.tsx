@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Search, Bell, Plus, ChevronDown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useT } from "@/lib/i18n/locale-context";
 import { LanguageToggle } from "@/components/shared/language-toggle";
+import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +32,14 @@ export function TopBar({
   actions,
 }: TopBarProps) {
   const t = useT();
+  const [txnOpen, setTxnOpen] = useState(false);
+  const [txnDirection, setTxnDirection] = useState<"income" | "expense">("expense");
+
+  const openTxn = (direction: "income" | "expense") => {
+    setTxnDirection(direction);
+    setTxnOpen(true);
+  };
+
   const initials = user?.full_name
     ? user.full_name
         .split(" ")
@@ -97,13 +107,20 @@ export function TopBar({
                 <ChevronDown className="h-3.5 w-3.5 opacity-70" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>{t("common.addIncome")}</DropdownMenuItem>
-              <DropdownMenuItem>{t("common.addExpense")}</DropdownMenuItem>
-              <DropdownMenuItem>{t("common.transfer")}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openTxn("income")}>{t("common.addIncome")}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openTxn("expense")}>{t("common.addExpense")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
       </div>
+
+      {showAddTransaction && (
+        <TransactionDialog
+          open={txnOpen}
+          onClose={() => setTxnOpen(false)}
+          defaultDirection={txnDirection}
+        />
+      )}
     </header>
   );
 }

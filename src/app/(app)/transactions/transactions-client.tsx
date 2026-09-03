@@ -1,16 +1,27 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search, Calendar, Filter, ArrowUpDown, ChevronDown, Download,
   ArrowDownCircle, ArrowUpCircle, TrendingUp, FileText,
   Utensils, Car, ShoppingBag, Zap, Music, Heart, Coffee, MoreHorizontal,
-  ChevronLeft, ChevronRight, MoreVertical,
+  ChevronLeft, ChevronRight, MoreVertical, Pencil, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { TopBar } from "@/components/layout/topbar";
+import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -41,9 +52,26 @@ const PAGE_SIZE = 10;
 
 export function TransactionsClient({ transactions, accounts, userId: _userId }: TransactionsClientProps) {
   const { t } = useLocale();
+  const router = useRouter();
+  const toast = useToast();
+  const supabase = createClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "income" | "expense">("all");
   const [page, setPage] = useState(1);
+
+  const [editTxn, setEditTxn] = useState<Transaction | null>(null);
+  const [deleteTxn, setDeleteTxn] = useState<Transaction | null>(null);
+
+  const handleDelete = async () => {
+    if (!deleteTxn) return;
+    const { error } = await supabase.from("transactions").delete().eq("id", deleteTxn.id);
+    if (error) {
+      toast(t("form.error"), "error");
+      return;
+    }
+    toast(t("form.deleted"));
+    router.refresh();
+  };
 
   // Filtered transactions
   const filtered = useMemo(() => {
@@ -69,6 +97,34 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const handleExport = () => {
+    const headers = ["Date", "Merchant", "Category", "Account", "Payment Method", "Direction", "Amount", "Status", "Notes"];
+    const rows = filtered.map((txn) => {
+      const account = accounts.find((a) => a.id === txn.account_id);
+      return [
+        new Date(txn.date).toISOString(),
+        txn.merchant,
+        categories[txn.category as keyof typeof categories]?.label || txn.category,
+        account?.name || "",
+        txn.payment_method || "",
+        txn.direction,
+        String(txn.amount),
+        txn.status,
+        (txn.notes || "").replace(/\n/g, " "),
+      ];
+    });
+    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const csv = [headers, ...rows].map((r) => r.map(escape).join(",")).join("\n");
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(t("form.saved"));
+  };
+
   // KPI values (this month)
   const currentMonth = new Date().toISOString().slice(0, 7);
   const thisMonthTxns = transactions.filter((t) => t.date.startsWith(currentMonth));
@@ -84,6 +140,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
         actions={
           <Button
             variant="outline"
+            onClick={handleExport}
             className="gap-1.5 text-sm border-[var(--border)] text-[var(--text-secondary)]"
           >
             <Download className="h-4 w-4" />
@@ -292,9 +349,21 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
                 </div>
 
                 {/* Actions */}
-                <button className="flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-secondary)]">
-                  <MoreVertical className="h-4 w-4" />
-                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer">
+                    <MoreVertical className="h-4 w-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setEditTxn(txn)}>
+                      <Pencil className="h-4 w-4" />
+                      {t("form.edit")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDeleteTxn(txn)} variant="destructive">
+                      <Trash2 className="h-4 w-4" />
+                      {t("form.delete")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             );
           })}
@@ -357,6 +426,23 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
           </div>
         )}
       </div>
+
+      {/* Edit dialog */}
+      <TransactionDialog
+        open={!!editTxn}
+        onClose={() => setEditTxn(null)}
+        transaction={editTxn}
+        accounts={accounts}
+      />
+
+      {/* Delete confirm */}
+      <ConfirmDialog
+        open={!!deleteTxn}
+        onClose={() => setDeleteTxn(null)}
+        onConfirm={handleDelete}
+        title={t("form.deleteTransaction")}
+        message={t("form.deleteTransactionConfirm")}
+      />
     </div>
   );
 }
