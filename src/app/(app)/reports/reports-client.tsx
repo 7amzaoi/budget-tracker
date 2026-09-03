@@ -1,0 +1,274 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  FileText, TrendingUp, TrendingDown, DollarSign, Receipt,
+  ArrowLeftRight, PieChart as PieIcon, FileSpreadsheet, Settings2,
+  Download, FileDown, Hash,
+} from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
+} from "recharts";
+import { TopBar } from "@/components/layout/topbar";
+import { StaggerGrid } from "@/components/motion/card-reveal";
+import { useLocale } from "@/lib/i18n/locale-context";
+import { cn } from "@/lib/utils";
+import type { Database } from "@/lib/supabase/types";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
+
+type Transaction = Database["public"]["Tables"]["transactions"]["Row"];
+
+type RangeKey = "thisMonth" | "lastMonth" | "thisYear" | "allTime";
+
+const CHART_COLORS = ["#6C5CE7", "#3B82F6", "#00B894", "#F59E0B", "#E74C3C", "#8B7CF7"];
+
+export function ReportsClient({ transactions }: { transactions: Transaction[] }) {
+  const { t } = useLocale();
+  const [range, setRange] = useState<RangeKey>("thisMonth");
+  const [activeType, setActiveType] = useState("incomeStatement");
+
+  const reportTypes: { id: string; titleKey: TranslationKey; descKey: TranslationKey; icon: typeof FileText }[] = [
+    { id: "incomeStatement", titleKey: "reports.incomeStatement", descKey: "reports.incomeStatementDesc", icon: DollarSign },
+    { id: "expenseReport", titleKey: "reports.expenseReport", descKey: "reports.expenseReportDesc", icon: Receipt },
+    { id: "cashFlow", titleKey: "reports.cashFlow", descKey: "reports.cashFlowDesc", icon: ArrowLeftRight },
+    { id: "categoryReport", titleKey: "reports.categoryReport", descKey: "reports.categoryReportDesc", icon: PieIcon },
+    { id: "taxSummary", titleKey: "reports.taxSummary", descKey: "reports.taxSummaryDesc", icon: FileSpreadsheet },
+    { id: "customReport", titleKey: "reports.customReport", descKey: "reports.customReportDesc", icon: Settings2 },
+  ];
+
+  const ranges: { id: RangeKey; labelKey: TranslationKey }[] = [
+    { id: "thisMonth", labelKey: "reports.thisMonth" },
+    { id: "lastMonth", labelKey: "reports.lastMonth" },
+    { id: "thisYear", labelKey: "reports.thisYear" },
+    { id: "allTime", labelKey: "reports.allTime" },
+  ];
+
+  // Filter transactions by range
+  const filtered = useMemo(() => {
+    const now = new Date();
+    return transactions.filter((tx) => {
+      const d = new Date(tx.date);
+      if (range === "thisMonth") {
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      }
+      if (range === "lastMonth") {
+        const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        return d.getFullYear() === lm.getFullYear() && d.getMonth() === lm.getMonth();
+      }
+      if (range === "thisYear") {
+        return d.getFullYear() === now.getFullYear();
+      }
+      return true;
+    });
+  }, [transactions, range]);
+
+  const income = filtered.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
+  const expenses = filtered.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
+  const net = income - expenses;
+
+  // Top categories (expenses)
+  const categoryData = useMemo(() => {
+    const map: Record<string, number> = {};
+    filtered.filter((t) => t.direction === "expense").forEach((t) => {
+      map[t.category] = (map[t.category] || 0) + Number(t.amount);
+    });
+    return Object.entries(map)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 6);
+  }, [filtered]);
+
+  const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+
+  return (
+    <div className="min-h-screen">
+      <TopBar
+        title={t("reports.title")}
+        subtitle={t("reports.subtitle")}
+        showAddTransaction={false}
+        actions={
+          <div className="flex items-center gap-2">
+            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              <FileDown className="h-4 w-4" />
+              {t("reports.downloadCsv")}
+            </button>
+            <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium">
+              <Download className="h-4 w-4" />
+              {t("reports.downloadPdf")}
+            </button>
+          </div>
+        }
+      />
+
+      <div className="p-6 space-y-6">
+        {/* Report Type Cards */}
+        <div>
+          <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">{t("reports.reportTypes")}</h2>
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {reportTypes.map((rt) => {
+              const active = activeType === rt.id;
+              return (
+                <button
+                  key={rt.id}
+                  onClick={() => setActiveType(rt.id)}
+                  className={cn(
+                    "flex items-start gap-3 rounded-xl border p-4 text-start transition-all",
+                    active
+                      ? "border-[var(--primary)] bg-[var(--accent)]/40 ring-1 ring-[var(--primary)]/30"
+                      : "border-[var(--border)] bg-[var(--bg-card)] hover:border-[var(--primary)]/40"
+                  )}
+                  style={{ boxShadow: active ? undefined : "var(--shadow-card)" }}
+                >
+                  <div className={cn(
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                    active ? "bg-[var(--primary)] text-white" : "bg-[var(--accent)] text-[var(--primary)]"
+                  )}>
+                    <rt.icon className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t(rt.titleKey)}</h3>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">{t(rt.descKey)}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </StaggerGrid>
+        </div>
+
+        {/* Date Range Selector */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-[var(--text-secondary)] me-2">{t("reports.dateRange")}:</span>
+          {ranges.map((r) => (
+            <button
+              key={r.id}
+              onClick={() => setRange(r.id)}
+              className={cn(
+                "h-8 rounded-lg px-3 text-sm font-medium transition-colors",
+                range === r.id
+                  ? "bg-[var(--primary)] text-white"
+                  : "border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              {t(r.labelKey)}
+            </button>
+          ))}
+        </div>
+
+        {/* Preview */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+          {/* Main preview */}
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-[var(--primary)]" />
+                <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+                  {t(reportTypes.find((r) => r.id === activeType)!.titleKey)}
+                </h2>
+              </div>
+              <span className="text-xs text-[var(--text-muted)]">{t(ranges.find((r) => r.id === range)!.labelKey)}</span>
+            </div>
+
+            {/* Summary rows */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              <div className="rounded-lg bg-[var(--income)]/8 p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp className="h-4 w-4 text-[var(--income)]" />
+                  <span className="text-xs text-[var(--text-muted)]">{t("reports.totalIncome")}</span>
+                </div>
+                <p className="text-xl font-bold text-[var(--income)]">{fmt(income)}</p>
+              </div>
+              <div className="rounded-lg bg-[var(--expense)]/8 p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingDown className="h-4 w-4 text-[var(--expense)]" />
+                  <span className="text-xs text-[var(--text-muted)]">{t("reports.totalExpenses")}</span>
+                </div>
+                <p className="text-xl font-bold text-[var(--expense)]">{fmt(expenses)}</p>
+              </div>
+              <div className="rounded-lg bg-[var(--primary)]/8 p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <DollarSign className="h-4 w-4 text-[var(--primary)]" />
+                  <span className="text-xs text-[var(--text-muted)]">{t("reports.netResult")}</span>
+                </div>
+                <p className={cn("text-xl font-bold", net >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]")}>{fmt(net)}</p>
+              </div>
+            </div>
+
+            {/* Category chart */}
+            {categoryData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={categoryData} layout="vertical" margin={{ left: 20 }}>
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} width={90} />
+                  <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} formatter={(v) => fmt(Number(v))} />
+                  <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={18}>
+                    {categoryData.map((_, i) => (
+                      <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="py-16 text-center">
+                <FileText className="h-12 w-12 mx-auto text-[var(--text-muted)] mb-3" />
+                <p className="text-sm text-[var(--text-muted)]">{t("common.noData")}</p>
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Quick summary */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("reports.summary")}</h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-sm text-[var(--text-secondary)]"><Hash className="h-4 w-4 text-[var(--text-muted)]" />{t("reports.transactionsCount")}</span>
+                  <span className="text-sm font-semibold text-[var(--text-primary)]">{filtered.length}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-[var(--text-secondary)]">{t("reports.totalIncome")}</span>
+                  <span className="text-sm font-semibold text-[var(--income)]">{fmt(income)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-[var(--text-secondary)]">{t("reports.totalExpenses")}</span>
+                  <span className="text-sm font-semibold text-[var(--expense)]">{fmt(expenses)}</span>
+                </div>
+                <div className="border-t border-[var(--border)] pt-3 flex items-center justify-between">
+                  <span className="text-sm font-medium text-[var(--text-primary)]">{t("reports.netResult")}</span>
+                  <span className={cn("text-sm font-bold", net >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]")}>{fmt(net)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Top categories */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("reports.topCategories")}</h3>
+              <div className="space-y-3">
+                {categoryData.length > 0 ? categoryData.map((c, i) => (
+                  <div key={c.name} className="flex items-center gap-3">
+                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                    <span className="flex-1 text-sm text-[var(--text-secondary)] truncate">{c.name}</span>
+                    <span className="text-sm font-medium text-[var(--text-primary)]">{fmt(c.value)}</span>
+                  </div>
+                )) : (
+                  <p className="text-sm text-[var(--text-muted)]">{t("common.noData")}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Export gradient card */}
+            <div className="rounded-xl bg-gradient-to-br from-[var(--primary)] to-[#8B7CF7] p-5 text-white">
+              <FileDown className="h-6 w-6 mb-2" />
+              <h3 className="text-sm font-semibold mb-1">{t("reports.generate")}</h3>
+              <p className="text-xs text-white/80 mb-4">{t("reports.subtitle")}</p>
+              <button className="w-full h-9 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-medium transition-colors">
+                {t("reports.downloadPdf")}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

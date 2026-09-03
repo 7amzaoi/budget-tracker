@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
+import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -27,21 +29,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const mainNav = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Transactions", href: "/transactions", icon: ArrowLeftRight },
-  { label: "Wallet", href: "/wallet", icon: Wallet },
-  { label: "Budgets", href: "/budgets", icon: PieChart },
-  { label: "Goals", href: "/goals", icon: Target },
-  { label: "Analytics", href: "/analytics", icon: BarChart3 },
-  { label: "Reports", href: "/reports", icon: FileText },
-  { label: "Debts", href: "/debts", icon: CreditCard },
-  { label: "Archive", href: "/archive", icon: Archive },
+const mainNav: { labelKey: TranslationKey; href: string; icon: typeof LayoutDashboard }[] = [
+  { labelKey: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { labelKey: "nav.transactions", href: "/transactions", icon: ArrowLeftRight },
+  { labelKey: "nav.wallet", href: "/wallet", icon: Wallet },
+  { labelKey: "nav.budgets", href: "/budgets", icon: PieChart },
+  { labelKey: "nav.goals", href: "/goals", icon: Target },
+  { labelKey: "nav.analytics", href: "/analytics", icon: BarChart3 },
+  { labelKey: "nav.reports", href: "/reports", icon: FileText },
+  { labelKey: "nav.debts", href: "/debts", icon: CreditCard },
+  { labelKey: "nav.archive", href: "/archive", icon: Archive },
 ];
 
-const bottomNav = [
-  { label: "Settings", href: "/settings", icon: Settings },
-  { label: "Help & Support", href: "/help", icon: HelpCircle },
+const bottomNav: { labelKey: TranslationKey; href: string; icon: typeof Settings }[] = [
+  { labelKey: "nav.settings", href: "/settings", icon: Settings },
+  { labelKey: "nav.help", href: "/help", icon: HelpCircle },
 ];
 
 interface SidebarProps {
@@ -55,6 +57,7 @@ interface SidebarProps {
 
 export function Sidebar({ user, onSignOut }: SidebarProps) {
   const pathname = usePathname();
+  const t = useT();
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard" || pathname === "/";
@@ -78,7 +81,7 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
           B
         </div>
         <span className="text-[15px] font-bold text-[var(--text-primary)]">
-          Budget Tracker
+          {t("app.name")}
         </span>
       </div>
 
@@ -104,7 +107,7 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
                 )}
                 strokeWidth={active ? 2 : 1.75}
               />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </Link>
           );
         })}
@@ -133,7 +136,7 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
                 )}
                 strokeWidth={1.75}
               />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </Link>
           );
         })}
@@ -151,7 +154,7 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
               </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="truncate text-sm font-medium text-[var(--text-primary)]">
-                  {user?.full_name || "User"}
+                  {user?.full_name || t("common.user")}
                 </p>
                 <p className="truncate text-xs text-[var(--text-muted)]">
                   {user?.email || ""}
@@ -162,14 +165,14 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem>
               <Link href="/settings" className="flex items-center w-full">
-                <Settings className="mr-2 h-4 w-4" />
-                Settings
+                <Settings className="me-2 h-4 w-4" />
+                {t("common.settings")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onSignOut} className="text-[var(--expense)]">
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign Out
+              <LogOut className="me-2 h-4 w-4" />
+              {t("common.signOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

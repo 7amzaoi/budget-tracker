@@ -14,6 +14,7 @@ import {
 import { TopBar } from "@/components/layout/topbar";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { useLocale } from "@/lib/i18n/locale-context";
 import { categories, chartPalette } from "@/lib/tokens";
 import type { Database } from "@/lib/supabase/types";
 
@@ -40,6 +41,7 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 };
 
 export function AnalyticsClient({ monthTransactions, allTransactions, currentMonth }: AnalyticsClientProps) {
+  const { t, locale } = useLocale();
   // KPI calculations
   const totalIncome = monthTransactions.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
   const totalExpenses = monthTransactions.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
@@ -131,13 +133,13 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
   const daysInMonth = dailyData.length || 1;
   const avgDailySpend = totalExpenses / daysInMonth;
 
-  const monthLabel = new Date(currentMonth + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const monthLabel = new Date(currentMonth + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" });
 
   return (
     <div className="min-h-screen">
       <TopBar
-        title="Analytics"
-        subtitle="Gain insights into your finances and make smarter decisions."
+        title={t("analytics.title")}
+        subtitle={t("analytics.subtitle")}
         showAddTransaction={false}
         actions={
           <div className="flex items-center gap-3">
@@ -147,7 +149,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
             </button>
             <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium">
               <Download className="h-4 w-4" />
-              Export Report
+              {t("analytics.exportReport")}
               <ChevronDown className="h-3.5 w-3.5 opacity-70" />
             </button>
           </div>
@@ -157,10 +159,10 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
       <div className="p-6 space-y-6">
         {/* KPI Cards */}
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KpiCard label="Total Income" value={totalIncome} change={12.4} changeLabel="vs last month" icon={ArrowDownCircle} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
-          <KpiCard label="Total Expenses" value={totalExpenses} change={-6.3} changeLabel="vs last month" icon={ArrowUpCircle} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
-          <KpiCard label="Net Savings" value={netSavings} change={18.7} changeLabel="vs last month" icon={TrendingUp} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
-          <KpiCard label="Savings Rate" value={savingsRate} format="number" prefix="" change={3.6} changeLabel="vs last month" icon={Percent} iconColor="#6C5CE7" iconBg="rgba(108,92,231,0.12)" suffix="%" />
+          <KpiCard label={t("analytics.totalIncome")} value={totalIncome} change={12.4} changeLabel={t("analytics.vsLastMonth")} icon={ArrowDownCircle} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
+          <KpiCard label={t("analytics.totalExpenses")} value={totalExpenses} change={-6.3} changeLabel={t("analytics.vsLastMonth")} icon={ArrowUpCircle} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
+          <KpiCard label={t("analytics.netSavings")} value={netSavings} change={18.7} changeLabel={t("analytics.vsLastMonth")} icon={TrendingUp} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
+          <KpiCard label={t("analytics.savingsRate")} value={savingsRate} format="number" prefix="" change={3.6} changeLabel={t("analytics.vsLastMonth")} icon={Percent} iconColor="#6C5CE7" iconBg="rgba(108,92,231,0.12)" suffix="%" />
         </StaggerGrid>
 
         {/* Row: Income vs Expenses + Spending by Category */}
@@ -169,20 +171,20 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Income vs Expenses</h3>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.incomeVsExpenses")}</h3>
                 <div className="flex items-center gap-4 mt-1">
                   <div className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6]" />
-                    <span className="text-xs text-[var(--text-muted)]">Income ${totalIncome.toLocaleString()}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{t("analytics.income")} ${totalIncome.toLocaleString()}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#E74C3C]" />
-                    <span className="text-xs text-[var(--text-muted)]">Expenses ${totalExpenses.toLocaleString()}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{t("analytics.expenses")} ${totalExpenses.toLocaleString()}</span>
                   </div>
                 </div>
               </div>
               <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                Daily <ChevronDown className="h-3 w-3" />
+                {t("analytics.daily")} <ChevronDown className="h-3 w-3" />
               </button>
             </div>
             <ResponsiveContainer width="100%" height={260}>
@@ -199,7 +201,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
 
           {/* Spending by Category Donut */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Spending by Category</h3>
+            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("analytics.spendingByCategory")}</h3>
             <div className="flex items-center gap-4">
               <div className="relative">
                 <ResponsiveContainer width={150} height={150}>
@@ -218,7 +220,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-lg font-bold text-[var(--text-primary)]">${totalExpenses.toLocaleString()}</span>
-                  <span className="text-[10px] text-[var(--text-muted)]">Total Expenses</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">{t("analytics.totalExpenses")}</span>
                 </div>
               </div>
               <div className="space-y-2 flex-1">
@@ -232,7 +234,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               </div>
             </div>
             <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
-              View full breakdown <ArrowRight className="h-3.5 w-3.5" />
+              {t("analytics.viewFullBreakdown")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -242,9 +244,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           {/* Monthly Spending */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">Monthly Spending</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.monthlySpending")}</h3>
               <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                This Year <ChevronDown className="h-3 w-3" />
+                {t("analytics.thisYear")} <ChevronDown className="h-3 w-3" />
               </button>
             </div>
             <ResponsiveContainer width="100%" height={200}>
@@ -265,11 +267,11 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           {/* Cash Flow */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">Cash Flow</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.cashFlow")}</h3>
               <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
-                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#3B82F6]" /> Income</span>
-                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#E74C3C]" /> Expenses</span>
-                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#00B894]" /> Net</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#3B82F6]" /> {t("analytics.income")}</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#E74C3C]" /> {t("analytics.expenses")}</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[#00B894]" /> {t("analytics.net")}</span>
               </div>
             </div>
             <ResponsiveContainer width="100%" height={200}>
@@ -287,9 +289,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           {/* Top Spending Categories */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">Top Spending Categories</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.topCategories")}</h3>
               <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                Amount <ChevronDown className="h-3 w-3" />
+                {t("analytics.amount")} <ChevronDown className="h-3 w-3" />
               </button>
             </div>
             <div className="space-y-4">
@@ -313,7 +315,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               })}
             </div>
             <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
-              View all categories <ArrowRight className="h-3.5 w-3.5" />
+              {t("analytics.viewAllCategories")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -323,9 +325,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           {/* Top Merchants */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">Top Merchants</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.topMerchants")}</h3>
               <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                This Month <ChevronDown className="h-3 w-3" />
+                {t("common.thisMonth")} <ChevronDown className="h-3 w-3" />
               </button>
             </div>
             <div className="space-y-3">
@@ -349,26 +351,26 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               })}
             </div>
             <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
-              View all merchants <ArrowRight className="h-3.5 w-3.5" />
+              {t("analytics.viewAllMerchants")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </button>
           </div>
 
           {/* Spending Trends */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">Spending Trends</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.spendingTrends")}</h3>
               <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                This Month <ChevronDown className="h-3 w-3" />
+                {t("common.thisMonth")} <ChevronDown className="h-3 w-3" />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
-                <p className="text-xs text-[var(--text-muted)]">Average Daily Spend</p>
+                <p className="text-xs text-[var(--text-muted)]">{t("analytics.avgDailySpend")}</p>
                 <p className="text-xl font-bold text-[var(--text-primary)]">${avgDailySpend.toFixed(2)}</p>
-                <p className="text-xs text-[var(--income)]">vs last month</p>
+                <p className="text-xs text-[var(--income)]">{t("analytics.vsLastMonth")}</p>
               </div>
               <div className="rounded-lg bg-[var(--secondary)] p-3">
-                <p className="text-xs text-[var(--text-muted)]">Largest Expense</p>
+                <p className="text-xs text-[var(--text-muted)]">{t("analytics.largestExpense")}</p>
                 <p className="text-sm font-semibold text-[var(--text-primary)] mt-1">
                   {monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.merchant || "N/A"}
                 </p>
@@ -379,25 +381,25 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
             </div>
             <div className="rounded-lg bg-[var(--secondary)] p-3">
               <p className="text-sm text-[var(--text-secondary)]">
-                You&apos;re spending {totalExpenses > 0 ? "8%" : "0%"} less compared to the previous 31 days.
+                {t("analytics.spendingLessTrend", { pct: totalExpenses > 0 ? "8%" : "0%" })}
               </p>
               <button className="flex items-center gap-1 mt-2 text-sm font-medium text-[var(--primary)] hover:underline">
-                View trend analysis <ArrowRight className="h-3.5 w-3.5" />
+                {t("analytics.viewTrendAnalysis")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </button>
             </div>
           </div>
 
           {/* Financial Insights */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">Financial Insights</h3>
+            <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("analytics.financialInsights")}</h3>
             <div className="space-y-4">
               <div className="flex items-start gap-3 group cursor-pointer">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)]/10 shrink-0">
                   <Utensils className="h-4 w-4 text-[var(--primary)]" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">You spent 8% less on dining this month.</p>
-                  <p className="text-xs text-[var(--text-muted)]">Great job keeping your dining expenses in check!</p>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightDining")}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightDiningDesc")}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
               </div>
@@ -406,8 +408,8 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                   <Car className="h-4 w-4 text-[var(--expense)]" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">Transportation spending increased by 14%.</p>
-                  <p className="text-xs text-[var(--text-muted)]">You spent more on transport than last month.</p>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightTransport")}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightTransportDesc")}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
               </div>
@@ -416,14 +418,14 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                   <Percent className="h-4 w-4 text-[var(--income)]" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">Your savings rate is {savingsRate}%.</p>
-                  <p className="text-xs text-[var(--text-muted)]">You saved ${netSavings.toLocaleString()} out of ${totalIncome.toLocaleString()} earned.</p>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightSavings", { rate: savingsRate })}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightSavingsDesc", { saved: netSavings.toLocaleString(), earned: totalIncome.toLocaleString() })}</p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
               </div>
             </div>
             <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
-              View all insights <ArrowRight className="h-3.5 w-3.5" />
+              {t("analytics.viewAllInsights")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </button>
           </div>
         </div>

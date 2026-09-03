@@ -2,6 +2,8 @@
 
 import { Search, Bell, Plus, ChevronDown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useT } from "@/lib/i18n/locale-context";
+import { LanguageToggle } from "@/components/shared/language-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +29,7 @@ export function TopBar({
   showAddTransaction = true,
   actions,
 }: TopBarProps) {
+  const t = useT();
   const initials = user?.full_name
     ? user.full_name
         .split(" ")
@@ -57,7 +60,7 @@ export function TopBar({
         {/* Search */}
         <button className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 text-sm text-[var(--text-muted)] hover:border-[var(--text-muted)] transition-colors min-w-[200px]">
           <Search className="h-4 w-4" />
-          <span>Search anything...</span>
+          <span>{t("common.search")}</span>
           <kbd className="ms-auto hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] px-1.5 text-[10px] font-medium text-[var(--text-muted)]">
             <span className="text-xs">⌘</span>K
           </kbd>
@@ -65,6 +68,9 @@ export function TopBar({
 
         {/* Custom actions */}
         {actions}
+
+        {/* Language toggle */}
+        <LanguageToggle />
 
         {/* Notifications */}
         <button className="relative rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--secondary)] transition-colors">
@@ -87,13 +93,13 @@ export function TopBar({
           <DropdownMenu>
             <DropdownMenuTrigger className="inline-flex items-center bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white rounded-lg gap-1.5 text-sm font-medium h-9 px-4 cursor-pointer">
                 <Plus className="h-4 w-4" />
-                Add Transaction
+                {t("common.addTransaction")}
                 <ChevronDown className="h-3.5 w-3.5 opacity-70" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>Add Income</DropdownMenuItem>
-              <DropdownMenuItem>Add Expense</DropdownMenuItem>
-              <DropdownMenuItem>Transfer</DropdownMenuItem>
+              <DropdownMenuItem>{t("common.addIncome")}</DropdownMenuItem>
+              <DropdownMenuItem>{t("common.addExpense")}</DropdownMenuItem>
+              <DropdownMenuItem>{t("common.transfer")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -11,6 +11,7 @@ import { TopBar } from "@/components/layout/topbar";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
+import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
@@ -39,6 +40,7 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 };
 
 export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsClientProps) {
+  const { t, locale } = useLocale();
   // Calculate spent per category from transactions
   const spentByCategory = useMemo(() => {
     const map: Record<string, number> = {};
@@ -55,7 +57,8 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
       const limit = Number(b.monthly_limit);
       const remaining = limit - spent;
       const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
-      const status = pct >= 90 ? "Almost Reached" : pct >= 100 ? "Exceeded" : "On Track";
+      const status: "onTrack" | "almostReached" | "exceeded" =
+        pct >= 100 ? "exceeded" : pct >= 90 ? "almostReached" : "onTrack";
       return { ...b, spent, limit, remaining, pct, status };
     });
   }, [budgets, spentByCategory]);
@@ -79,13 +82,13 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
   const almostReached = enrichedBudgets.filter((b) => b.pct >= 80 && b.pct < 100);
   const savingsAmount = totalRemaining > 0 ? totalRemaining : 0;
 
-  const monthLabel = new Date(currentMonth + "-01").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const monthLabel = new Date(currentMonth + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" });
 
   return (
     <div className="min-h-screen">
       <TopBar
-        title="Budgets"
-        subtitle="Manage your budgets and track your spending"
+        title={t("budgets.title")}
+        subtitle={t("budgets.subtitle")}
         showAddTransaction={false}
         actions={
           <div className="flex items-center gap-3">
@@ -96,19 +99,19 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
             </button>
             <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
               <Search className="h-4 w-4" />
-              Search budgets...
+              {t("budgets.searchBudgets")}
             </button>
             <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
               <SlidersHorizontal className="h-4 w-4" />
-              Filter
+              {t("budgets.filter")}
             </button>
             <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
               <ArrowUpDown className="h-4 w-4" />
-              Sort
+              {t("budgets.sort")}
             </button>
             <button className="flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors">
               <Plus className="h-4 w-4" />
-              Add New Budget
+              {t("budgets.addNew")}
             </button>
           </div>
         }
@@ -120,7 +123,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
           <div className="space-y-6">
             {/* Monthly Budget Summary */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">Monthly Budget Summary</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("budgets.monthlySummary")}</h2>
 
               <div className="flex items-center gap-8">
                 {/* Stats */}
@@ -130,7 +133,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       <DollarSign className="h-5 w-5 text-[var(--primary)]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[var(--text-muted)]">Total Budget</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("budgets.totalBudget")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
                         $<AnimatedCounter value={totalBudget} />
                       </p>
@@ -142,7 +145,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       <TrendingUp className="h-5 w-5 text-[var(--expense)]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[var(--text-muted)]">Total Spent</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("budgets.totalSpent")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
                         $<AnimatedCounter value={totalSpent} />
                       </p>
@@ -154,7 +157,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       <DollarSign className="h-5 w-5 text-[var(--income)]" />
                     </div>
                     <div>
-                      <p className="text-xs text-[var(--text-muted)]">Remaining</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("budgets.remaining")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
                         $<AnimatedCounter value={totalRemaining > 0 ? totalRemaining : 0} />
                       </p>
@@ -165,7 +168,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                 {/* Progress Ring */}
                 <ProgressRing value={overallPct} size={120} strokeWidth={10} color="var(--primary)">
                   <span className="text-2xl font-bold text-[var(--text-primary)]">{overallPct}%</span>
-                  <span className="text-[10px] text-[var(--text-muted)]">of budget used</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">{t("budgets.ofBudgetUsed")}</span>
                 </ProgressRing>
               </div>
 
@@ -178,7 +181,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                   />
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 text-sm text-[var(--text-muted)]">
-                  <span>You&apos;ve spent {overallPct}% of your total budget</span>
+                  <span>{t("budgets.spentPercent", { pct: overallPct })}</span>
                   <Info className="h-3.5 w-3.5" />
                 </div>
               </div>
@@ -213,14 +216,18 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                           <span
                             className={cn(
                               "text-xs font-medium",
-                              budget.status === "Almost Reached"
+                              budget.status === "almostReached"
                                 ? "text-[var(--warning)]"
-                                : budget.status === "Exceeded"
+                                : budget.status === "exceeded"
                                 ? "text-[var(--expense)]"
                                 : "text-[var(--income)]"
                             )}
                           >
-                            {budget.status}
+                            {budget.status === "almostReached"
+                              ? t("budgets.statusAlmostReached")
+                              : budget.status === "exceeded"
+                              ? t("budgets.statusExceeded")
+                              : t("budgets.statusOnTrack")}
                           </span>
                         </div>
                       </div>
@@ -242,19 +249,19 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
                       <div className="space-y-1.5 flex-1">
                         <div className="flex justify-between text-sm">
-                          <span className="text-[var(--text-muted)]">Spent</span>
+                          <span className="text-[var(--text-muted)]">{t("budgets.spent")}</span>
                           <span className="font-medium text-[var(--text-primary)]">
                             ${budget.spent.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-[var(--text-muted)]">Budget</span>
+                          <span className="text-[var(--text-muted)]">{t("budgets.budget")}</span>
                           <span className="font-medium text-[var(--text-primary)]">
                             ${budget.limit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-[var(--text-muted)]">Remaining</span>
+                          <span className="text-[var(--text-muted)]">{t("budgets.remaining")}</span>
                           <span className={cn(
                             "font-medium",
                             budget.remaining >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
@@ -270,7 +277,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
               {enrichedBudgets.length === 0 && (
                 <div className="col-span-full py-12 text-center text-sm text-[var(--text-muted)]">
-                  No budgets set for this month. Click &quot;Add New Budget&quot; to get started.
+                  {t("budgets.noBudgets")}
                 </div>
               )}
             </StaggerGrid>
@@ -281,9 +288,9 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
             {/* Most Expenses */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Most Expenses</h3>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("budgets.mostExpenses")}</h3>
                 <button className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
-                  This Month <ChevronDown className="h-3 w-3" />
+                  {t("common.thisMonth")} <ChevronDown className="h-3 w-3" />
                 </button>
               </div>
 
@@ -315,14 +322,14 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
               </div>
 
               <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
-                View full report <ArrowRight className="h-3.5 w-3.5" />
+                {t("budgets.viewFullReport")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </button>
             </div>
 
             {/* Budget Insights */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">Budget Insights</h3>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("budgets.insights")}</h3>
                 <TrendingUp className="h-4 w-4 text-[var(--text-muted)]" />
               </div>
 
@@ -333,9 +340,9 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                     <div className="flex items-start gap-2">
                       <Lightbulb className="h-4 w-4 text-[var(--income)] mt-0.5 shrink-0" />
                       <div>
-                        <p className="text-sm font-medium text-[var(--text-primary)]">You&apos;re doing great!</p>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">{t("budgets.doingGreat")}</p>
                         <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                          You&apos;ve spent ${savingsAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })} less than your budget this month.
+                          {t("budgets.spentLess", { amount: savingsAmount.toLocaleString("en-US", { minimumFractionDigits: 2 }) })}
                         </p>
                       </div>
                     </div>
@@ -351,10 +358,10 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       <div>
                         <p className="text-sm font-medium text-[var(--text-primary)]">{cat?.label || b.category}</p>
                         <p className="text-xs text-[var(--text-secondary)]">
-                          You&apos;re ${Math.abs(b.remaining).toLocaleString("en-US", { minimumFractionDigits: 2 })} away from reaching your budget limit.
+                          {t("budgets.awayFromLimit", { amount: Math.abs(b.remaining).toLocaleString("en-US", { minimumFractionDigits: 2 }) })}
                         </p>
                         <button className="text-xs font-medium text-[var(--primary)] mt-1 hover:underline flex items-center gap-1">
-                          View details <ArrowRight className="h-3 w-3" />
+                          {t("budgets.viewDetails")} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
                         </button>
                       </div>
                     </div>
@@ -365,12 +372,12 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                 <div className="flex items-start gap-2">
                   <Lightbulb className="h-4 w-4 text-[var(--warning)] mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-sm font-medium text-[var(--text-primary)]">Tip</p>
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{t("budgets.tip")}</p>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      Consider reviewing your spending habits to stay within budget limits.
+                      {t("budgets.tipText")}
                     </p>
                     <button className="text-xs font-medium text-[var(--primary)] mt-1 hover:underline flex items-center gap-1">
-                      Review Budget <ArrowRight className="h-3 w-3" />
+                      {t("budgets.reviewBudget")} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
                     </button>
                   </div>
                 </div>

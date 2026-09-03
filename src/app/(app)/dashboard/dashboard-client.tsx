@@ -14,6 +14,7 @@ import { KpiCard } from "@/components/shared/kpi-card";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { TopBar } from "@/components/layout/topbar";
+import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
 import { seedDemoData } from "@/lib/seed-data";
@@ -53,6 +54,7 @@ export function DashboardClient({
   accounts,
   userId,
 }: DashboardProps) {
+  const { t, locale } = useLocale();
   // Seed demo data if empty
   useEffect(() => {
     if (transactions.length === 0) {
@@ -115,20 +117,20 @@ export function DashboardClient({
 
   // Greeting
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? t("dashboard.goodMorning") : hour < 18 ? t("dashboard.goodAfternoon") : t("dashboard.goodEvening");
 
   return (
     <div className="min-h-screen">
       <TopBar
-        title={`${greeting}, ${userName.split(" ")[0]}`}
-        subtitle="Here's what's happening with your finances today."
+        title={`${greeting}${locale === "ar" ? "، " : ", "}${userName.split(" ")[0]}`}
+        subtitle={t("dashboard.subtitleWelcome")}
       />
 
       <div className="p-6 space-y-6">
         {/* KPI Cards */}
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <KpiCard
-            label="Total Balance"
+            label={t("dashboard.totalBalance")}
             value={totalBalance}
             change={8.6}
             icon={Wallet}
@@ -136,7 +138,7 @@ export function DashboardClient({
             iconBg="rgba(108,92,231,0.12)"
           />
           <KpiCard
-            label="Monthly Income"
+            label={t("dashboard.monthlyIncome")}
             value={monthlyIncome}
             change={12.4}
             icon={ArrowDownCircle}
@@ -144,7 +146,7 @@ export function DashboardClient({
             iconBg="rgba(0,184,148,0.12)"
           />
           <KpiCard
-            label="Monthly Expenses"
+            label={t("dashboard.monthlyExpenses")}
             value={monthlyExpenses}
             change={-6.3}
             icon={ArrowUpCircle}
@@ -152,7 +154,7 @@ export function DashboardClient({
             iconBg="rgba(231,76,60,0.12)"
           />
           <KpiCard
-            label="Net Balance"
+            label={t("dashboard.netBalance")}
             value={netBalance}
             change={18.7}
             icon={TrendingUp}
@@ -166,9 +168,9 @@ export function DashboardClient({
           {/* Spending Overview Donut */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Spending Overview</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("dashboard.spendingOverview")}</h2>
               <select className="text-sm border border-[var(--border)] rounded-lg px-3 py-1 bg-[var(--bg-card)] text-[var(--text-secondary)]">
-                <option>This Month</option>
+                <option>{t("common.thisMonth")}</option>
               </select>
             </div>
 
@@ -202,7 +204,7 @@ export function DashboardClient({
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-xs text-[var(--text-muted)]">Total Spending</span>
+                  <span className="text-xs text-[var(--text-muted)]">{t("dashboard.totalSpending")}</span>
                   <span className="text-lg font-bold text-[var(--text-primary)]">
                     ${totalSpending.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </span>
@@ -233,7 +235,7 @@ export function DashboardClient({
           {/* Monthly Budget Progress */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Monthly Budget Progress</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("dashboard.monthlyBudgetProgress")}</h2>
             </div>
 
             <div className="flex flex-col items-center">
@@ -245,19 +247,19 @@ export function DashboardClient({
                 labelClassName="text-2xl font-bold text-[var(--primary)]"
               />
               <p className="mt-3 text-sm text-[var(--text-secondary)]">
-                ${budgetSpent.toLocaleString("en-US", { minimumFractionDigits: 2 })} of ${totalBudget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                ${budgetSpent.toLocaleString("en-US", { minimumFractionDigits: 2 })} {t("dashboard.of")} ${totalBudget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </p>
-              <p className="text-xs text-[var(--text-muted)]">spent</p>
+              <p className="text-xs text-[var(--text-muted)]">{t("dashboard.spent")}</p>
 
               <div className="mt-4 w-full grid grid-cols-2 gap-4 pt-4 border-t border-[var(--border)]">
                 <div className="text-center">
-                  <p className="text-xs text-[var(--text-muted)]">Budget Remaining</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t("dashboard.budgetRemaining")}</p>
                   <p className="text-lg font-bold text-[var(--income)]">
                     ${(totalBudget - budgetSpent).toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </p>
                 </div>
                 <div className="text-center">
-                  <p className="text-xs text-[var(--text-muted)]">Daily average</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t("dashboard.dailyAverage")}</p>
                   <p className="text-lg font-bold text-[var(--text-primary)]">
                     ${(monthlyExpenses / Math.max(new Date().getDate(), 1)).toFixed(2)}
                   </p>
@@ -269,9 +271,9 @@ export function DashboardClient({
           {/* Recent Transactions */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Recent Transactions</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("dashboard.recentTransactions")}</h2>
               <Link href="/transactions" className="text-sm font-medium text-[var(--primary)] hover:underline">
-                View all
+                {t("dashboard.viewAll")}
               </Link>
             </div>
 
@@ -311,7 +313,7 @@ export function DashboardClient({
               href="/transactions"
               className="mt-4 flex items-center justify-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline"
             >
-              View all transactions <ArrowRight className="h-3.5 w-3.5" />
+              {t("dashboard.viewAllTransactions")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
             </Link>
           </div>
         </div>
@@ -321,9 +323,9 @@ export function DashboardClient({
           {/* Budget Categories */}
           <div className="lg:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Budget Categories</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("dashboard.budgetCategories")}</h2>
               <Link href="/budgets" className="text-sm font-medium text-[var(--primary)] hover:underline">
-                View all
+                {t("dashboard.viewAll")}
               </Link>
             </div>
 
@@ -334,7 +336,7 @@ export function DashboardClient({
                 const pct = limit > 0 ? (spent / limit) * 100 : 0;
                 const cat = categories[budget.category as keyof typeof categories];
                 const IconComp = categoryIcons[budget.category] || MoreHorizontal;
-                const status = pct >= 85 ? "Almost reached" : "On track";
+                const status = pct >= 85 ? t("dashboard.almostReached") : t("dashboard.onTrack");
                 const statusColor = pct >= 85 ? "var(--warning)" : "var(--income)";
 
                 return (
@@ -364,9 +366,9 @@ export function DashboardClient({
           {/* Financial Goals */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Financial Goals</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("dashboard.financialGoals")}</h2>
               <Link href="/goals" className="text-sm font-medium text-[var(--primary)] hover:underline">
-                View all
+                {t("dashboard.viewAll")}
               </Link>
             </div>
 
@@ -408,9 +410,9 @@ export function DashboardClient({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Top Spending Categories</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("dashboard.topSpendingCategories")}</h2>
               <Link href="/analytics" className="text-sm font-medium text-[var(--primary)] hover:underline">
-                View all
+                {t("dashboard.viewAll")}
               </Link>
             </div>
 
@@ -441,9 +443,9 @@ export function DashboardClient({
           {/* Cash Flow mini chart */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Cash Flow This Month</h2>
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("dashboard.cashFlowThisMonth")}</h2>
               <Link href="/analytics" className="text-sm font-medium text-[var(--primary)] hover:underline">
-                View report
+                {t("dashboard.viewReport")}
               </Link>
             </div>
 
@@ -470,7 +472,7 @@ export function DashboardClient({
                     tickFormatter={(v) => `$${v}`}
                   />
                   <Tooltip
-                    formatter={(value) => [`$${Number(value).toFixed(2)}`, "Spending"]}
+                    formatter={(value) => [`$${Number(value).toFixed(2)}`, t("dashboard.spendingLabel")]}
                     contentStyle={{
                       background: "var(--bg-card)",
                       border: "1px solid var(--border)",

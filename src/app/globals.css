@@ -185,6 +185,15 @@
   html {
     @apply font-sans;
   }
+  /* Arabic typography: swap to Cairo when RTL is active */
+  html[dir="rtl"],
+  html[data-locale="ar"] {
+    font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  }
+  html[dir="rtl"] body,
+  html[data-locale="ar"] body {
+    font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  }
 }
 
 /* ── Scrollbar styling ── */

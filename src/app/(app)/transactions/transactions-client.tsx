@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { TopBar } from "@/components/layout/topbar";
+import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
@@ -39,6 +40,7 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 const PAGE_SIZE = 10;
 
 export function TransactionsClient({ transactions, accounts, userId: _userId }: TransactionsClientProps) {
+  const { t } = useLocale();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "income" | "expense">("all");
   const [page, setPage] = useState(1);
@@ -77,15 +79,15 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
   return (
     <div className="min-h-screen">
       <TopBar
-        title="Transactions"
-        subtitle="View and manage all your income and expenses"
+        title={t("transactions.title")}
+        subtitle={t("transactions.subtitle")}
         actions={
           <Button
             variant="outline"
             className="gap-1.5 text-sm border-[var(--border)] text-[var(--text-secondary)]"
           >
             <Download className="h-4 w-4" />
-            Export
+            {t("common.export")}
           </Button>
         }
       />
@@ -97,7 +99,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
-              placeholder="Search transactions, merchants..."
+              placeholder={t("transactions.searchPlaceholder")}
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] ps-9 pe-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)]"
@@ -106,19 +108,19 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
 
           <button className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors">
             <Calendar className="h-4 w-4" />
-            This Month
+            {t("common.thisMonth")}
             <ChevronDown className="h-3.5 w-3.5 opacity-60" />
           </button>
 
           <button className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors">
             <Filter className="h-4 w-4" />
-            Category
+            {t("transactions.categoryFilter")}
             <ChevronDown className="h-3.5 w-3.5 opacity-60" />
           </button>
 
           <button className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors">
             <ArrowUpDown className="h-4 w-4" />
-            Income & Expense
+            {t("transactions.incomeExpense")}
             <ChevronDown className="h-3.5 w-3.5 opacity-60" />
           </button>
         </div>
@@ -126,7 +128,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
         {/* KPI Cards */}
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <KpiCard
-            label="Total Income"
+            label={t("transactions.totalIncome")}
             value={totalIncome}
             change={12.4}
             changeLabel="vs Apr 1 – Apr 30"
@@ -135,7 +137,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
             iconBg="rgba(0,184,148,0.12)"
           />
           <KpiCard
-            label="Total Expenses"
+            label={t("transactions.totalExpenses")}
             value={totalExpenses}
             change={-6.3}
             changeLabel="vs Apr 1 – Apr 30"
@@ -144,7 +146,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
             iconBg="rgba(231,76,60,0.12)"
           />
           <KpiCard
-            label="Net Balance"
+            label={t("transactions.netBalance")}
             value={netBalance}
             change={18.7}
             changeLabel="vs Apr 1 – Apr 30"
@@ -153,7 +155,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
             iconBg="rgba(59,130,246,0.12)"
           />
           <KpiCard
-            label="Transactions"
+            label={t("transactions.count")}
             value={thisMonthTxns.length}
             format="number"
             prefix=""
@@ -178,14 +180,14 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
                   : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               )}
             >
-              {tab === "all" ? "All" : tab === "income" ? "Income" : "Expense"}
+              {tab === "all" ? t("transactions.all") : tab === "income" ? t("transactions.income") : t("transactions.expense")}
             </button>
           ))}
 
           <div className="ms-auto flex items-center gap-2">
-            <span className="text-sm text-[var(--text-secondary)]">Sort by:</span>
+            <span className="text-sm text-[var(--text-secondary)]">{t("transactions.sortBy")}</span>
             <button className="flex items-center gap-1 text-sm font-medium text-[var(--text-primary)]">
-              Date (Newest) <ChevronDown className="h-3.5 w-3.5" />
+              {t("transactions.dateNewest")} <ChevronDown className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -194,9 +196,18 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
           {/* Header */}
           <div className="grid grid-cols-[120px_1fr_140px_140px_160px_120px_100px_50px] gap-4 px-5 py-3 border-b border-[var(--border)] bg-[var(--secondary)]/50">
-            {["Date", "Merchant", "Category", "Account", "Payment Method", "Amount", "Status", ""].map((h) => (
-              <span key={h} className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
-                {h}
+            {[
+              { k: "date", label: t("transactions.date") },
+              { k: "merchant", label: t("transactions.merchant") },
+              { k: "category", label: t("transactions.category") },
+              { k: "account", label: t("transactions.account") },
+              { k: "payment", label: t("transactions.paymentMethod") },
+              { k: "amount", label: t("transactions.amount") },
+              { k: "status", label: t("transactions.status") },
+              { k: "actions", label: "" },
+            ].map((h) => (
+              <span key={h.k} className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
+                {h.label}
               </span>
             ))}
           </div>
@@ -234,7 +245,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
                   </div>
                   <div>
                     <p className="text-sm font-medium text-[var(--text-primary)]">{txn.merchant}</p>
-                    <p className="text-xs text-[var(--text-muted)]">{txn.notes || (isIncome ? "Income" : "Purchase")}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{txn.notes || (isIncome ? t("transactions.income") : t("transactions.purchase"))}</p>
                   </div>
                 </div>
 
@@ -276,7 +287,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
                         : "bg-[var(--expense-bg)] text-[var(--expense)]"
                     )}
                   >
-                    {txn.status.charAt(0).toUpperCase() + txn.status.slice(1)}
+                    {t(`transactions.status${txn.status.charAt(0).toUpperCase() + txn.status.slice(1)}` as never)}
                   </span>
                 </div>
 
@@ -290,7 +301,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
 
           {paginated.length === 0 && (
             <div className="py-12 text-center text-sm text-[var(--text-muted)]">
-              No transactions found.
+              {t("transactions.none")}
             </div>
           )}
         </div>
@@ -299,7 +310,11 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
         {totalPages > 1 && (
           <div className="flex items-center justify-between">
             <p className="text-sm text-[var(--text-secondary)]">
-              Showing {(page - 1) * PAGE_SIZE + 1} to {Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length} transactions
+              {t("transactions.showing", {
+                from: (page - 1) * PAGE_SIZE + 1,
+                to: Math.min(page * PAGE_SIZE, filtered.length),
+                total: filtered.length,
+              })}
             </p>
 
             <div className="flex items-center gap-1">
@@ -308,7 +323,7 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
                 disabled={page === 1}
                 className="h-8 w-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--secondary)] disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
               </button>
 
               {Array.from({ length: Math.min(totalPages, 4) }, (_, i) => i + 1).map((p) => (
@@ -331,12 +346,12 @@ export function TransactionsClient({ transactions, accounts, userId: _userId }: 
                 disabled={page === totalPages}
                 className="h-8 w-8 rounded-lg border border-[var(--border)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--secondary)] disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4 rtl:rotate-180" />
               </button>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-sm text-[var(--text-secondary)]">10 per page</span>
+              <span className="text-sm text-[var(--text-secondary)]">{t("transactions.perPage")}</span>
               <ChevronDown className="h-3.5 w-3.5 text-[var(--text-muted)]" />
             </div>
           </div>
