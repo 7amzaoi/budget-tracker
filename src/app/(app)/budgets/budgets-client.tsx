@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
 import { useOptimisticList } from "@/lib/use-optimistic-list";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsClientProps) {
   const { t, locale } = useLocale();
   const router = useRouter();
+  const { format: money } = useCurrency();
   const toast = useToast();
   const supabase = createClient();
   const { items: budgetItems, upsert, remove } = useOptimisticList(budgets);
@@ -382,13 +384,13 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                         <div className="flex justify-between text-sm">
                           <span className="text-[var(--text-muted)]">{t("budgets.spent")}</span>
                           <span className="font-medium text-[var(--text-primary)]">
-                            ${budget.spent.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            {money(budget.spent)}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-[var(--text-muted)]">{t("budgets.budget")}</span>
                           <span className="font-medium text-[var(--text-primary)]">
-                            ${budget.limit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            {money(budget.limit)}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
@@ -397,7 +399,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                             "font-medium",
                             budget.remaining >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
                           )}>
-                            ${Math.abs(budget.remaining).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            {money(Math.abs(budget.remaining))}
                           </span>
                         </div>
                       </div>
@@ -443,7 +445,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       <span className="text-sm text-[var(--text-primary)] flex-1">{cat?.label || item.cat}</span>
                       <div className="text-end">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">
-                          ${item.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {money(item.amount)}
                         </p>
                         <p className="text-xs text-[var(--text-muted)]">{item.pct}%</p>
                       </div>
@@ -473,7 +475,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       <div>
                         <p className="text-sm font-medium text-[var(--text-primary)]">{t("budgets.doingGreat")}</p>
                         <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                          {t("budgets.spentLess", { amount: savingsAmount.toLocaleString("en-US", { minimumFractionDigits: 2 }) })}
+                          {t("budgets.spentLess", { amount: money(savingsAmount) })}
                         </p>
                       </div>
                     </div>
@@ -489,7 +491,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       <div>
                         <p className="text-sm font-medium text-[var(--text-primary)]">{cat?.label || b.category}</p>
                         <p className="text-xs text-[var(--text-secondary)]">
-                          {t("budgets.awayFromLimit", { amount: Math.abs(b.remaining).toLocaleString("en-US", { minimumFractionDigits: 2 }) })}
+                          {t("budgets.awayFromLimit", { amount: money(Math.abs(b.remaining)) })}
                         </p>
                         <button className="text-xs font-medium text-[var(--primary)] mt-1 hover:underline flex items-center gap-1">
                           {t("budgets.viewDetails")} <ArrowRight className="h-3 w-3 rtl:rotate-180" />

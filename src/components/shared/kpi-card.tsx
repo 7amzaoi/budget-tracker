@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { LucideIcon } from "lucide-react";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
+import { useCurrency } from "@/lib/i18n/currency-context";
 
 interface KpiCardProps {
   label: string;
@@ -22,7 +23,7 @@ interface KpiCardProps {
 export function KpiCard({
   label,
   value,
-  prefix = "$",
+  prefix,
   suffix = "",
   change,
   changeLabel = "vs last month",
@@ -33,12 +34,16 @@ export function KpiCard({
   format = "currency",
   className,
 }: KpiCardProps) {
+  const { symbol } = useCurrency();
   const isPositiveChange = change !== undefined && change >= 0;
+  // Default the money prefix to the active currency symbol; callers pass
+  // prefix="" for plain-number KPIs.
+  const pre = prefix ?? symbol;
 
   const formatValue = (v: number) => {
     if (format === "percent") return `${v}%`;
     if (format === "number") return `${v.toLocaleString("en-US")}${suffix}`;
-    return `${prefix}${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `${pre}${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   return (

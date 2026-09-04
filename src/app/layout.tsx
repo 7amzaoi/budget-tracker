@@ -3,6 +3,7 @@ import { Inter, Cairo } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
+import { CurrencyProvider } from "@/lib/i18n/currency-context";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
@@ -38,11 +39,13 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <LocaleProvider>
-            <QueryProvider>
-              <TooltipProvider>
-                {children}
-              </TooltipProvider>
-            </QueryProvider>
+            <CurrencyProvider>
+              <QueryProvider>
+                <TooltipProvider>
+                  {children}
+                </TooltipProvider>
+              </QueryProvider>
+            </CurrencyProvider>
           </LocaleProvider>
         </ThemeProvider>
       </body>

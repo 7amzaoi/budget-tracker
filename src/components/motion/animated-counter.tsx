@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { useCurrency } from "@/lib/i18n/currency-context";
 
 interface AnimatedCounterProps {
   value: number;
@@ -10,15 +11,14 @@ interface AnimatedCounterProps {
   className?: string;
 }
 
-const defaultFormatter = (v: number) =>
-  `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 export function AnimatedCounter({
   value,
   duration = 1.2,
-  formatter = defaultFormatter,
+  formatter,
   className,
 }: AnimatedCounterProps) {
+  const { format, currency } = useCurrency();
+  const fmt = formatter ?? ((v: number) => format(v));
   const spanRef = useRef<HTMLSpanElement>(null);
   const counterObj = useRef({ val: 0 });
   const tweenRef = useRef<gsap.core.Tween | null>(null);
@@ -30,7 +30,7 @@ export function AnimatedCounter({
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReduced) {
-      el.textContent = formatter(value);
+      el.textContent = fmt(value);
       return;
     }
 
@@ -41,19 +41,20 @@ export function AnimatedCounter({
       duration,
       ease: "power2.out",
       onUpdate: () => {
-        if (el) el.textContent = formatter(counterObj.current.val);
+        if (el) el.textContent = fmt(counterObj.current.val);
       },
     });
 
     return () => {
       if (tweenRef.current) tweenRef.current.kill();
     };
+    // Re-run (re-animate) when the value, duration, or active currency changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, duration]);
+  }, [value, duration, currency]);
 
   return (
     <span ref={spanRef} className={className}>
-      {formatter(0)}
+      {fmt(0)}
     </span>
   );
 }

@@ -14,6 +14,7 @@ import { ChangePasswordDialog } from "@/components/settings/change-password-dial
 import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
@@ -56,6 +57,7 @@ const settingsTabs: { id: string; labelKey: TranslationKey; descKey: Translation
 
 export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientProps) {
   const { t, setLocale } = useLocale();
+  const { setCurrency: applyCurrency } = useCurrency();
   const { setTheme } = useTheme();
   const router = useRouter();
   const toast = useToast();
@@ -120,6 +122,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
       // Apply live
       setLocale(language);
       setTheme(appearance);
+      applyCurrency(currency);
       toast(t("form.saved"));
       router.refresh();
     } catch {

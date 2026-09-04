@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
 import { useOptimisticList } from "@/lib/use-optimistic-list";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { debtTypes } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ const debtIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement
 
 export function DebtsClient({ debts, payments }: DebtsClientProps) {
   const { t, locale } = useLocale();
+  const { format: money, symbol } = useCurrency();
   const toast = useToast();
   const supabase = createClient();
   const { items: debtItems, upsert, remove } = useOptimisticList(debts);
@@ -249,13 +251,13 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                         <div className="flex justify-between text-sm">
                           <span className="text-[var(--text-muted)]">{t("debts.remaining")}</span>
                           <span className="font-semibold text-[var(--text-primary)]">
-                            ${debt.current.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            {money(debt.current)}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-[var(--text-muted)]">{t("debts.original")}</span>
                           <span className="text-[var(--text-secondary)]">
-                            ${debt.original.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            {money(debt.original)}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
@@ -270,7 +272,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                       <div className="text-xs text-[var(--text-muted)]">
                         <span>{t("debts.minPayment")}</span>
                         <span className="font-medium text-[var(--text-primary)]">
-                          ${Number(debt.minimum_payment).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {money(Number(debt.minimum_payment))}
                         </span>
                       </div>
                       {debt.due_day && (
@@ -349,7 +351,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                       <div key={d.id} className="flex items-center gap-2 text-xs">
                         <span className="text-[var(--text-muted)] w-4">{i + 1}.</span>
                         <span className="text-[var(--text-primary)] flex-1">{d.name}</span>
-                        <span className="text-[var(--info)] font-medium">${d.current.toLocaleString()}</span>
+                        <span className="text-[var(--info)] font-medium">{money(d.current, { minimumFractionDigits: 0 })}</span>
                       </div>
                     ))}
                   </div>
@@ -375,7 +377,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-lg font-bold text-[var(--text-primary)]">${(totalDebt / 1000).toFixed(1)}K</span>
+                    <span className="text-lg font-bold text-[var(--text-primary)]">{symbol}{(totalDebt / 1000).toFixed(1)}K</span>
                     <span className="text-[10px] text-[var(--text-muted)]">{t("debts.total")}</span>
                   </div>
                 </div>
@@ -385,7 +387,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                       <span className="text-[var(--text-secondary)] flex-1">{item.name}</span>
                       <span className="font-medium text-[var(--text-primary)]">
-                        ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        {money(item.value)}
                       </span>
                     </div>
                   ))}
@@ -400,7 +402,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                 <ResponsiveContainer width="100%" height={180}>
                   <BarChart data={paymentByDebt} layout="vertical">
                     <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
-                    <XAxis type="number" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} />
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${v}`} />
                     <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} width={80} />
                     <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                     <Bar dataKey="amount" radius={[0, 4, 4, 0]} barSize={16}>
@@ -440,7 +442,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                         </p>
                       </div>
                       <span className="text-sm font-semibold text-[var(--income)]">
-                        -${Number(p.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        -{money(Number(p.amount))}
                       </span>
                     </div>
                   );

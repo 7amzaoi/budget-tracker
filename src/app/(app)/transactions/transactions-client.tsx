@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
 import { useOptimisticList } from "@/lib/use-optimistic-list";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ const PAGE_SIZE = 10;
 
 export function TransactionsClient({ transactions, accounts }: TransactionsClientProps) {
   const { t } = useLocale();
+  const { format: money } = useCurrency();
   const toast = useToast();
   const supabase = createClient();
   const { items: txns, upsert, remove } = useOptimisticList(transactions);
@@ -411,7 +413,7 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
                     isIncome ? "text-[var(--income)]" : "text-[var(--text-primary)]"
                   )}
                 >
-                  {isIncome ? "+" : "-"}${Number(txn.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {isIncome ? "+" : "-"}{money(Number(txn.amount))}
                 </div>
 
                 {/* Status */}

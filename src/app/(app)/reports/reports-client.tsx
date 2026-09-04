@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { TopBar } from "@/components/layout/topbar";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { exportCsv } from "@/lib/export-csv";
@@ -26,6 +27,7 @@ const CHART_COLORS = ["#6C5CE7", "#3B82F6", "#00B894", "#F59E0B", "#E74C3C", "#8
 
 export function ReportsClient({ transactions }: { transactions: Transaction[] }) {
   const { t } = useLocale();
+  const { format: money, symbol } = useCurrency();
   const [range, setRange] = useState<RangeKey>("thisMonth");
   const [activeType, setActiveType] = useState("incomeStatement");
 
@@ -80,7 +82,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
       .slice(0, 6);
   }, [filtered]);
 
-  const fmt = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+  const fmt = (n: number) => money(n);
 
   const handleExportCsv = () => {
     const rows = filtered.map((tx) => [
@@ -222,7 +224,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={categoryData} layout="vertical" margin={{ left: 20 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                  <XAxis type="number" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`} />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} width={90} />
                   <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} formatter={(v) => fmt(Number(v))} />
                   <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={18}>

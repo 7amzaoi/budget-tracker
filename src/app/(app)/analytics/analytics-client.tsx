@@ -14,6 +14,7 @@ import {
 import { TopBar } from "@/components/layout/topbar";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { StaggerGrid } from "@/components/motion/card-reveal";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories, chartPalette } from "@/lib/tokens";
 import { exportCsv } from "@/lib/export-csv";
@@ -43,6 +44,7 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 
 export function AnalyticsClient({ monthTransactions, allTransactions, currentMonth }: AnalyticsClientProps) {
   const { t, locale } = useLocale();
+  const { format: money, symbol } = useCurrency();
 
   const handleExport = () => {
     const rows = monthTransactions.map((txn) => [
@@ -203,11 +205,11 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                 <div className="flex items-center gap-4 mt-1">
                   <div className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6]" />
-                    <span className="text-xs text-[var(--text-muted)]">{t("analytics.income")} ${totalIncome.toLocaleString()}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{t("analytics.income")} {money(totalIncome, { minimumFractionDigits: 0 })}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#E74C3C]" />
-                    <span className="text-xs text-[var(--text-muted)]">{t("analytics.expenses")} ${totalExpenses.toLocaleString()}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{t("analytics.expenses")} {money(totalExpenses, { minimumFractionDigits: 0 })}</span>
                   </div>
                 </div>
               </div>
@@ -219,7 +221,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               <AreaChart data={dailyData}>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`} />
                 <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                 <Area type="monotone" dataKey="income" stroke="#3B82F6" fill="rgba(59,130,246,0.1)" strokeWidth={2} dot={false} />
                 <Area type="monotone" dataKey="expense" stroke="#E74C3C" fill="rgba(231,76,60,0.1)" strokeWidth={2} dot={false} />
@@ -247,7 +249,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-lg font-bold text-[var(--text-primary)]">${totalExpenses.toLocaleString()}</span>
+                  <span className="text-lg font-bold text-[var(--text-primary)]">{money(totalExpenses, { minimumFractionDigits: 0 })}</span>
                   <span className="text-[10px] text-[var(--text-muted)]">{t("analytics.totalExpenses")}</span>
                 </div>
               </div>
@@ -281,7 +283,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               <BarChart data={monthlyData}>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`} />
                 <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                 <Bar dataKey="amount" radius={[4, 4, 0, 0]}>
                   {monthlyData.map((entry, i) => (
@@ -306,7 +308,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               <BarChart data={cashFlowData}>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${v}`} />
                 <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                 <Bar dataKey="income" fill="#3B82F6" radius={[2, 2, 0, 0]} barSize={8} />
                 <Bar dataKey="expenses" fill="#E74C3C" radius={[2, 2, 0, 0]} barSize={8} />
@@ -336,7 +338,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                       <div className="h-full rounded-full transition-all duration-500" style={{ width: `${barWidth}%`, backgroundColor: item.color }} />
                     </div>
                     <span className="text-sm font-semibold text-[var(--text-primary)] w-20 text-end">
-                      ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      {money(item.value)}
                     </span>
                   </div>
                 );
@@ -372,7 +374,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                       <p className="text-xs text-[var(--text-muted)]">{cat?.label || m.category}</p>
                     </div>
                     <span className="text-sm font-semibold text-[var(--text-primary)]">
-                      ${m.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      {money(m.amount)}
                     </span>
                   </div>
                 );
@@ -394,7 +396,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
                 <p className="text-xs text-[var(--text-muted)]">{t("analytics.avgDailySpend")}</p>
-                <p className="text-xl font-bold text-[var(--text-primary)]">${avgDailySpend.toFixed(2)}</p>
+                <p className="text-xl font-bold text-[var(--text-primary)]">{money(avgDailySpend)}</p>
                 <p className="text-xs text-[var(--income)]">{t("analytics.vsLastMonth")}</p>
               </div>
               <div className="rounded-lg bg-[var(--secondary)] p-3">
@@ -403,7 +405,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                   {monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.merchant || "N/A"}
                 </p>
                 <p className="text-lg font-bold text-[var(--text-primary)]">
-                  ${Number(monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {money(Number(monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.amount || 0))}
                 </p>
               </div>
             </div>

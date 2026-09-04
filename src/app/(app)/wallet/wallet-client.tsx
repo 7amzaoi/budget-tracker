@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
 import { useOptimisticList } from "@/lib/use-optimistic-list";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ const accountTypeKeys: Record<string, TranslationKey> = {
 
 export function WalletClient({ accounts, transactions }: WalletClientProps) {
   const { t, locale } = useLocale();
+  const { format: money } = useCurrency();
   const toast = useToast();
   const supabase = createClient();
   const { items: accountItems, upsert, remove } = useOptimisticList(accounts);
@@ -157,7 +159,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                 </div>
                 <div>
                   <p className="text-[11px] text-white/70">{t("wallet.income")}</p>
-                  <p className="text-sm font-semibold tabular-nums">${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+                  <p className="text-sm font-semibold tabular-nums">{money(monthIncome)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
@@ -166,7 +168,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                 </div>
                 <div>
                   <p className="text-[11px] text-white/70">{t("wallet.expenses")}</p>
-                  <p className="text-sm font-semibold tabular-nums">${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+                  <p className="text-sm font-semibold tabular-nums">{money(monthExpenses)}</p>
                 </div>
               </div>
             </div>
@@ -235,7 +237,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                             "text-xl font-bold tabular-nums",
                             account.type === "credit_card" ? "text-[var(--expense)]" : "text-[var(--text-primary)]"
                           )}>
-                            {account.type === "credit_card" ? "-" : ""}${Math.abs(balance).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                            {account.type === "credit_card" ? "-" : ""}{money(Math.abs(balance))}
                           </p>
                         </div>
                         <span className={cn(
@@ -297,7 +299,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                         "text-sm font-semibold tabular-nums",
                         isIncome ? "text-[var(--income)]" : "text-[var(--text-primary)]"
                       )}>
-                        {isIncome ? "+" : "-"}${Number(txn.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        {isIncome ? "+" : "-"}{money(Number(txn.amount))}
                       </span>
                     </div>
                   );
@@ -339,7 +341,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
                         <span className="text-[var(--text-secondary)] flex-1">{item.name}</span>
                         <span className="font-medium text-[var(--text-primary)]">
-                          ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                          {money(item.value)}
                         </span>
                       </div>
                     ))}
@@ -362,7 +364,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                     <span className="text-sm text-[var(--text-secondary)]">{t("wallet.income")}</span>
                   </div>
                   <span className="text-sm font-semibold text-[var(--income)]">
-                    +${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    +{money(monthIncome)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -373,7 +375,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                     <span className="text-sm text-[var(--text-secondary)]">{t("wallet.expenses")}</span>
                   </div>
                   <span className="text-sm font-semibold text-[var(--expense)]">
-                    -${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    -{money(monthExpenses)}
                   </span>
                 </div>
                 <div className="border-t border-[var(--border)] pt-3 flex items-center justify-between">
@@ -382,7 +384,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                     "text-sm font-bold",
                     monthIncome - monthExpenses >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
                   )}>
-                    ${(monthIncome - monthExpenses).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    {money(monthIncome - monthExpenses)}
                   </span>
                 </div>
               </div>

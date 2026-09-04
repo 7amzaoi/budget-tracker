@@ -13,6 +13,7 @@ import { KpiCard } from "@/components/shared/kpi-card";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { TopBar } from "@/components/layout/topbar";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ export function DashboardClient({
   accounts,
 }: DashboardProps) {
   const { t, locale } = useLocale();
+  const { format: money, symbol } = useCurrency();
 
   // ── Computed Values ──
   const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance), 0);
@@ -179,7 +181,7 @@ export function DashboardClient({
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value) => [`$${Number(value).toFixed(2)}`, ""]}
+                      formatter={(value) => [money(Number(value)), ""]}
                       contentStyle={{
                         background: "var(--bg-card)",
                         border: "1px solid var(--border)",
@@ -192,7 +194,7 @@ export function DashboardClient({
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-xs text-[var(--text-muted)]">{t("dashboard.totalSpending")}</span>
                   <span className="text-lg font-bold text-[var(--text-primary)]">
-                    ${totalSpending.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    {money(totalSpending)}
                   </span>
                 </div>
               </div>
@@ -207,7 +209,7 @@ export function DashboardClient({
                     />
                     <span className="flex-1 text-[var(--text-secondary)] truncate">{item.name}</span>
                     <span className="font-medium text-[var(--text-primary)] tabular-nums">
-                      ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      {money(item.value)}
                     </span>
                     <span className="text-xs text-[var(--text-muted)] w-10 text-end tabular-nums">
                       {totalSpending > 0 ? ((item.value / totalSpending) * 100).toFixed(1) : 0}%
@@ -233,7 +235,7 @@ export function DashboardClient({
                 labelClassName="text-2xl font-bold text-[var(--primary)]"
               />
               <p className="mt-3 text-sm text-[var(--text-secondary)]">
-                ${budgetSpent.toLocaleString("en-US", { minimumFractionDigits: 2 })} {t("dashboard.of")} ${totalBudget.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                {money(budgetSpent)} {t("dashboard.of")} {money(totalBudget)}
               </p>
               <p className="text-xs text-[var(--text-muted)]">{t("dashboard.spent")}</p>
 
@@ -241,13 +243,13 @@ export function DashboardClient({
                 <div className="text-center">
                   <p className="text-xs text-[var(--text-muted)]">{t("dashboard.budgetRemaining")}</p>
                   <p className="text-lg font-bold text-[var(--income)]">
-                    ${(totalBudget - budgetSpent).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    {money(totalBudget - budgetSpent)}
                   </p>
                 </div>
                 <div className="text-center">
                   <p className="text-xs text-[var(--text-muted)]">{t("dashboard.dailyAverage")}</p>
                   <p className="text-lg font-bold text-[var(--text-primary)]">
-                    ${(monthlyExpenses / Math.max(new Date().getDate(), 1)).toFixed(2)}
+                    {money(monthlyExpenses / Math.max(new Date().getDate(), 1))}
                   </p>
                 </div>
               </div>
@@ -288,7 +290,7 @@ export function DashboardClient({
                         isIncome ? "text-[var(--income)]" : "text-[var(--text-primary)]"
                       )}
                     >
-                      {isIncome ? "+" : "-"}${Number(txn.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      {isIncome ? "+" : "-"}{money(Number(txn.amount))}
                     </span>
                   </div>
                 );
@@ -338,7 +340,7 @@ export function DashboardClient({
                       color={cat?.color || "var(--primary)"}
                     />
                     <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                      ${spent.toFixed(0)} / ${limit.toFixed(0)}
+                      {money(spent, { minimumFractionDigits: 0 })} / {money(limit, { minimumFractionDigits: 0 })}
                     </div>
                     <span className="text-[10px] font-medium" style={{ color: statusColor }}>
                       {status}
@@ -373,7 +375,7 @@ export function DashboardClient({
                     </div>
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-xs text-[var(--text-muted)] tabular-nums">
-                        ${Number(goal.current_amount).toLocaleString()} of ${Number(goal.target_amount).toLocaleString()}
+                        {money(Number(goal.current_amount), { minimumFractionDigits: 0 })} {t("dashboard.of")} {money(Number(goal.target_amount), { minimumFractionDigits: 0 })}
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-[var(--secondary)]">
@@ -416,7 +418,7 @@ export function DashboardClient({
                     />
                   </div>
                   <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums w-20 text-end">
-                    ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    {money(item.value)}
                   </span>
                   <span className="text-xs text-[var(--text-muted)] tabular-nums w-10 text-end">
                     {totalSpending > 0 ? ((item.value / totalSpending) * 100).toFixed(1) : 0}%
@@ -455,10 +457,10 @@ export function DashboardClient({
                     tick={{ fontSize: 10, fill: "var(--text-muted)" }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `$${v}`}
+                    tickFormatter={(v) => `${symbol}${v}`}
                   />
                   <Tooltip
-                    formatter={(value) => [`$${Number(value).toFixed(2)}`, t("dashboard.spendingLabel")]}
+                    formatter={(value) => [money(Number(value)), t("dashboard.spendingLabel")]}
                     contentStyle={{
                       background: "var(--bg-card)",
                       border: "1px solid var(--border)",

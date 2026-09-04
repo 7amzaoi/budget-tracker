@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
 import { useOptimisticList } from "@/lib/use-optimistic-list";
+import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { goalColors } from "@/lib/tokens";
 import type { Database } from "@/lib/supabase/types";
@@ -45,6 +46,7 @@ const goalIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement
 
 export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   const { t, locale } = useLocale();
+  const { format: money, symbol } = useCurrency();
   const toast = useToast();
   const supabase = createClient();
   const { items: goalItems, upsert, remove } = useOptimisticList(goals);
@@ -241,10 +243,10 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                     {/* Amount */}
                     <div className="mb-3">
                       <p className="text-2xl font-bold text-[var(--text-primary)]">
-                        ${goal.current.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        {money(goal.current)}
                       </p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        {t("goals.of")} ${goal.target.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        {t("goals.of")} {money(goal.target)}
                       </p>
                     </div>
 
@@ -272,7 +274,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                         {goal.target_date ? new Date(goal.target_date).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric", year: "numeric" }) : t("goals.noDate")}
                       </span>
                       <span className="font-medium text-[var(--text-primary)]">
-                        ${Number(goal.monthly_contribution || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                        {money(Number(goal.monthly_contribution || 0))}
                       </span>
                     </div>
 
@@ -326,7 +328,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                 <LineChart data={savingsOverview}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
+                  <YAxis tick={{ fontSize: 10, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`} />
                   <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
                   <Line type="monotone" dataKey="amount" stroke="#6C5CE7" strokeWidth={2} dot={{ r: 3, fill: "#6C5CE7" }} />
                 </LineChart>
@@ -381,7 +383,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                       <div>
                         <p className="text-sm text-[var(--text-primary)]">
                           {t("goals.youAdded", {
-                            amount: `$${Number(activity.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`,
+                            amount: money(Number(activity.amount)),
                             goal: activity.goalName,
                           })}
                         </p>
