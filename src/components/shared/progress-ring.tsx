@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { gsap } from "gsap";
 
 export interface ProgressRingProps {
@@ -10,6 +10,8 @@ export interface ProgressRingProps {
   size?: number;
   strokeWidth?: number;
   color?: string;
+  /** Two colors [from, to] to blend the arc between (overrides `color`). */
+  gradient?: [string, string];
   trackColor?: string;
   showLabel?: boolean;
   labelClassName?: string;
@@ -23,6 +25,7 @@ export function ProgressRing({
   size = 80,
   strokeWidth = 6,
   color = "var(--primary)",
+  gradient,
   trackColor = "var(--border)",
   showLabel = true,
   labelClassName,
@@ -30,6 +33,8 @@ export function ProgressRing({
   children,
 }: ProgressRingProps) {
   const pct = percentage ?? value ?? 0;
+  const gradId = useId().replace(/:/g, "");
+  const stroke = gradient ? `url(#${gradId})` : color;
   const circleRef = useRef<SVGCircleElement>(null);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -56,6 +61,14 @@ export function ProgressRing({
   return (
     <div className={className} style={{ width: size, height: size, position: "relative" }}>
       <svg width={size} height={size} className="-rotate-90">
+        {gradient && (
+          <defs>
+            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={gradient[0]} />
+              <stop offset="100%" stopColor={gradient[1]} />
+            </linearGradient>
+          </defs>
+        )}
         {/* Track */}
         <circle
           cx={size / 2}
@@ -72,7 +85,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={color}
+          stroke={stroke}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
