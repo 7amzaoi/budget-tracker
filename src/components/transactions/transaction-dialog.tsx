@@ -45,6 +45,7 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
   const [loading, setLoading] = useState(false);
 
   const [direction, setDirection] = useState<"income" | "expense">(defaultDirection);
+  const [opType, setOpType] = useState<string>("");
   const [merchant, setMerchant] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<string>("others");
@@ -56,6 +57,7 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
   // Populate on open
   useEffect(() => {
     if (!open) return;
+    setOpType("");
     if (transaction) {
       setDirection(transaction.direction);
       setMerchant(transaction.merchant);
@@ -140,6 +142,26 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Operation type (quick preset) */}
+        <Field label={t("form.operationType")}>
+          <SelectInput
+            value={opType}
+            onChange={(e) => {
+              const v = e.target.value;
+              setOpType(v);
+              if (v === "receive") setDirection("income");
+              else if (v === "send" || v === "transfer") setDirection("expense");
+              else if (v === "pay") { setDirection("expense"); setCategory("bills-utilities"); }
+            }}
+          >
+            <option value="">{t("form.none")}</option>
+            <option value="receive">{t("wallet.receive")}</option>
+            <option value="send">{t("wallet.sendMoney")}</option>
+            <option value="transfer">{t("wallet.transfer")}</option>
+            <option value="pay">{t("wallet.payBills")}</option>
+          </SelectInput>
+        </Field>
+
         {/* Direction toggle */}
         <div className="grid grid-cols-2 gap-2">
           {(["expense", "income"] as const).map((d) => (

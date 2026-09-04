@@ -5,15 +5,14 @@ import Link from "next/link";
 import {
   Plus, MoreVertical, Eye, EyeOff, ArrowUpRight, ArrowDownRight,
   Wallet, CreditCard, Landmark, Banknote, PiggyBank, TrendingUp,
-  ArrowRight, Send, ArrowDownCircle, ArrowUpCircle,
-  RefreshCw, Pencil, Trash2,
+  ArrowRight, ArrowDownCircle, ArrowUpCircle,
+  Pencil, Trash2,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { TopBar } from "@/components/layout/topbar";
 import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { StaggerGrid } from "@/components/motion/card-reveal";
 import { AccountDialog } from "@/components/wallet/account-dialog";
-import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -70,13 +69,6 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
   const [editAccount, setEditAccount] = useState<Account | null>(null);
   const [deleteAccount, setDeleteAccount] = useState<Account | null>(null);
   const [showBalance, setShowBalance] = useState(true);
-  const [txnOpen, setTxnOpen] = useState(false);
-  const [txnDirection, setTxnDirection] = useState<"income" | "expense">("expense");
-
-  const openTxn = (direction: "income" | "expense") => {
-    setTxnDirection(direction);
-    setTxnOpen(true);
-  };
 
   const handleDelete = async () => {
     if (!deleteAccount) return;
@@ -108,14 +100,6 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
 
   // Recent transactions
   const recentTxns = transactions.slice(0, 8);
-
-  // Quick actions
-  const quickActions: { key: string; label: string; icon: typeof Send; color: string }[] = [
-    { key: "send", label: t("wallet.sendMoney"), icon: Send, color: "#6C5CE7" },
-    { key: "receive", label: t("wallet.receive"), icon: ArrowDownCircle, color: "#00B894" },
-    { key: "transfer", label: t("wallet.transfer"), icon: RefreshCw, color: "#3B82F6" },
-    { key: "pay", label: t("wallet.payBills"), icon: CreditCard, color: "#F59E0B" },
-  ];
 
   return (
     <div className="min-h-screen">
@@ -170,25 +154,6 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-4 gap-4">
-          {quickActions.map((action) => (
-            <button
-              key={action.key}
-              onClick={() => openTxn(action.key === "receive" ? "income" : "expense")}
-              className="press flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 hover:border-[var(--primary)]/30 hover:shadow-sm transition-all"
-            >
-              <div
-                className="flex h-11 w-11 items-center justify-center rounded-xl"
-                style={{ backgroundColor: action.color + "15" }}
-              >
-                <action.icon className="h-5 w-5" style={{ color: action.color }} strokeWidth={1.75} />
-              </div>
-              <span className="text-xs font-medium text-[var(--text-primary)]">{action.label}</span>
-            </button>
-          ))}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
@@ -443,12 +408,6 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
         onConfirm={handleDelete}
         title={t("form.deleteAccount")}
         message={t("form.deleteAccountConfirm")}
-      />
-      <TransactionDialog
-        open={txnOpen}
-        onClose={() => setTxnOpen(false)}
-        defaultDirection={txnDirection}
-        accounts={accountItems}
       />
     </div>
   );
