@@ -204,6 +204,20 @@
 ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
 
+/* ── Native form controls: force theme-correct dropdown popups ──
+   color-scheme handles macOS; explicit option colors fix Chrome/Firefox on
+   Windows/Linux where the popup would otherwise render white. */
+select,
+option,
+optgroup {
+  color-scheme: light dark;
+}
+option,
+optgroup {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+}
+
 /* ── Utility classes ── */
 .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .hide-scrollbar::-webkit-scrollbar { display: none; }
