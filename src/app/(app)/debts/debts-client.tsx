@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  Plus, MoreVertical, Calendar, DollarSign, TrendingDown, Percent,
+  Plus, MoreVertical, DollarSign, TrendingDown,
   ArrowRight, ChevronDown, CreditCard, Banknote, Home, Car,
   GraduationCap, FileText, ArrowDown, AlertTriangle, CheckCircle2,
   Target, Zap, BarChart3, Pencil, Trash2,
@@ -89,10 +89,6 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
   const totalDebt = enrichedDebts.reduce((s, d) => s + d.current, 0);
   const totalOriginal = enrichedDebts.reduce((s, d) => s + d.original, 0);
   const totalPaid = totalOriginal - totalDebt;
-  const totalMinPayment = enrichedDebts.filter((d) => d.status === "active").reduce((s, d) => s + Number(d.minimum_payment), 0);
-  const avgInterest = enrichedDebts.length > 0
-    ? enrichedDebts.reduce((s, d) => s + Number(d.interest_rate), 0) / enrichedDebts.length
-    : 0;
   const activeDebts = enrichedDebts.filter((d) => d.status === "active").length;
   const paidOffDebts = enrichedDebts.filter((d) => d.status === "paid_off").length;
   const overallPct = totalOriginal > 0 ? Math.round((totalPaid / totalOriginal) * 100) : 0;
@@ -114,7 +110,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
   const paymentByDebt = useMemo(() => {
     return enrichedDebts.filter((d) => d.status === "active").map((d) => ({
       name: d.name.length > 12 ? d.name.slice(0, 12) + "..." : d.name,
-      amount: Number(d.minimum_payment),
+      amount: d.current,
       color: d.debtType?.color || "#9CA3AF",
     }));
   }, [enrichedDebts]);
@@ -125,8 +121,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
     return { ...p, debtName: debt?.name || "—", debtType: debt?.type || "other" };
   });
 
-  // Payoff strategy - sort by interest rate (avalanche) or balance (snowball)
-  const avalancheOrder = [...enrichedDebts].filter((d) => d.status === "active").sort((a, b) => Number(b.interest_rate) - Number(a.interest_rate));
+  // Payoff order - smallest remaining balance first (snowball)
   const snowballOrder = [...enrichedDebts].filter((d) => d.status === "active").sort((a, b) => a.current - b.current);
 
   return (
@@ -150,8 +145,8 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
         {/* KPI Cards */}
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <KpiCard label={t("debts.totalDebt")} value={totalDebt} icon={TrendingDown} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
-          <KpiCard label={t("debts.monthlyPayments")} value={totalMinPayment} icon={Calendar} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
-          <KpiCard label={t("debts.interestRate")} value={Number(avgInterest.toFixed(1))} format="number" prefix="" suffix="%" icon={Percent} iconColor="#F59E0B" iconBg="rgba(245,158,11,0.12)" />
+          <KpiCard label={t("debts.originalTotal")} value={totalOriginal} icon={Banknote} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
+          <KpiCard label={t("debts.activeCount")} value={activeDebts} format="number" prefix="" icon={FileText} iconColor="#F59E0B" iconBg="rgba(245,158,11,0.12)" />
           <KpiCard label={t("debts.totalPaidOff")} value={totalPaid} icon={CheckCircle2} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
         </StaggerGrid>
 
@@ -261,26 +256,10 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-[var(--text-muted)]">{t("debts.interest")}</span>
-                          <span className="text-[var(--text-secondary)]">{Number(debt.interest_rate).toFixed(1)}%</span>
+                          <span className="text-[var(--text-muted)]">{t("form.debtPaid")}</span>
+                          <span className="font-medium text-[var(--income)]">{money(debt.paid)}</span>
                         </div>
                       </div>
-                    </div>
-
-                    {/* Footer */}
-                    <div className="flex items-center justify-between pt-3 border-t border-[var(--border)]">
-                      <div className="text-xs text-[var(--text-muted)]">
-                        <span>{t("debts.minPayment")}</span>
-                        <span className="font-medium text-[var(--text-primary)]">
-                          {money(Number(debt.minimum_payment))}
-                        </span>
-                      </div>
-                      {debt.due_day && (
-                        <div className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {t("debts.dueDay", { day: debt.due_day })}
-                        </div>
-                      )}
                     </div>
 
                     {isActive && (
@@ -312,49 +291,26 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Avalanche Method */}
-                <div className="rounded-lg border border-[var(--border)] p-4 hover:border-[var(--primary)]/30 transition-colors">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--expense)]/10">
-                      <TrendingDown className="h-4 w-4 text-[var(--expense)]" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t("debts.avalancheMethod")}</h3>
-                      <p className="text-xs text-[var(--text-muted)]">{t("debts.avalancheDesc")}</p>
-                    </div>
+              <div className="rounded-lg border border-[var(--border)] p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--info)]/10">
+                    <Zap className="h-4 w-4 text-[var(--info)]" />
                   </div>
-                  <div className="space-y-2">
-                    {avalancheOrder.slice(0, 3).map((d, i) => (
-                      <div key={d.id} className="flex items-center gap-2 text-xs">
-                        <span className="text-[var(--text-muted)] w-4">{i + 1}.</span>
-                        <span className="text-[var(--text-primary)] flex-1">{d.name}</span>
-                        <span className="text-[var(--expense)] font-medium">{Number(d.interest_rate).toFixed(1)}%</span>
-                      </div>
-                    ))}
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t("debts.snowballMethod")}</h3>
+                    <p className="text-xs text-[var(--text-muted)]">{t("debts.snowballDesc")}</p>
                   </div>
                 </div>
-
-                {/* Snowball Method */}
-                <div className="rounded-lg border border-[var(--border)] p-4 hover:border-[var(--primary)]/30 transition-colors">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--info)]/10">
-                      <Zap className="h-4 w-4 text-[var(--info)]" />
+                <div className="space-y-2">
+                  {snowballOrder.length > 0 ? snowballOrder.map((d, i) => (
+                    <div key={d.id} className="flex items-center gap-2 text-sm">
+                      <span className="text-[var(--text-muted)] w-5">{i + 1}.</span>
+                      <span className="text-[var(--text-primary)] flex-1">{d.name}</span>
+                      <span className="text-[var(--info)] font-medium">{money(d.current, { minimumFractionDigits: 0 })}</span>
                     </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t("debts.snowballMethod")}</h3>
-                      <p className="text-xs text-[var(--text-muted)]">{t("debts.snowballDesc")}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    {snowballOrder.slice(0, 3).map((d, i) => (
-                      <div key={d.id} className="flex items-center gap-2 text-xs">
-                        <span className="text-[var(--text-muted)] w-4">{i + 1}.</span>
-                        <span className="text-[var(--text-primary)] flex-1">{d.name}</span>
-                        <span className="text-[var(--info)] font-medium">{money(d.current, { minimumFractionDigits: 0 })}</span>
-                      </div>
-                    ))}
-                  </div>
+                  )) : (
+                    <p className="text-sm text-[var(--text-muted)]">{t("debts.noDebts")}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -397,7 +353,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
 
             {/* Monthly Payment Distribution */}
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("debts.monthlyPayments")}</h3>
+              <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("debts.remainingByDebt")}</h3>
               {paymentByDebt.length > 0 ? (
                 <ResponsiveContainer width="100%" height={180}>
                   <BarChart data={paymentByDebt} layout="vertical">

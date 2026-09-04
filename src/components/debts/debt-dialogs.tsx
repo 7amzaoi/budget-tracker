@@ -30,11 +30,8 @@ export function DebtDialog({ open, onClose, debt, onSaved }: DebtDialogProps) {
   const [name, setName] = useState("");
   const [type, setType] = useState<DebtType>("credit-card");
   const [creditor, setCreditor] = useState("");
-  const [original, setOriginal] = useState("");
-  const [current, setCurrent] = useState("");
-  const [rate, setRate] = useState("");
-  const [minPayment, setMinPayment] = useState("");
-  const [dueDay, setDueDay] = useState("");
+  const [amount, setAmount] = useState("");
+  const [paid, setPaid] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -43,42 +40,37 @@ export function DebtDialog({ open, onClose, debt, onSaved }: DebtDialogProps) {
       setName(debt.name);
       setType(debt.type);
       setCreditor(debt.creditor || "");
-      setOriginal(String(debt.original_balance));
-      setCurrent(String(debt.current_balance));
-      setRate(String(debt.interest_rate));
-      setMinPayment(String(debt.minimum_payment));
-      setDueDay(debt.due_day ? String(debt.due_day) : "");
+      setAmount(String(debt.original_balance));
+      setPaid(String(Math.max(0, Number(debt.original_balance) - Number(debt.current_balance))));
     } else {
       setName("");
       setType("credit-card");
       setCreditor("");
-      setOriginal("");
-      setCurrent("");
-      setRate("");
-      setMinPayment("");
-      setDueDay("");
+      setAmount("");
+      setPaid("");
     }
   }, [open, debt]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const orig = parseFloat(original);
-    const curr = parseFloat(current);
-    if (!name.trim() || isNaN(orig) || orig <= 0 || isNaN(curr) || curr < 0) {
+    const amt = parseFloat(amount);
+    const pd = parseFloat(paid) || 0;
+    if (!name.trim() || isNaN(amt) || amt <= 0 || pd < 0 || pd > amt) {
       toast(t("form.error"), "error");
       return;
     }
+    const curr = Math.max(0, amt - pd);
     setLoading(true);
     try {
       const payload = {
         name: name.trim(),
         type,
         creditor: creditor.trim(),
-        original_balance: orig,
+        original_balance: amt,
         current_balance: curr,
-        interest_rate: parseFloat(rate) || 0,
-        minimum_payment: parseFloat(minPayment) || 0,
-        due_day: dueDay ? parseInt(dueDay) : null,
+        interest_rate: 0,
+        minimum_payment: 0,
+        due_day: null,
         status: (curr <= 0 ? "paid_off" : "active") as Debt["status"],
       };
       let row: Debt | null = null;
@@ -124,22 +116,11 @@ export function DebtDialog({ open, onClose, debt, onSaved }: DebtDialogProps) {
           <TextInput value={creditor} onChange={(e) => setCreditor(e.target.value)} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("form.originalBalance")}>
-            <TextInput type="number" step="0.01" min="0" value={original} onChange={(e) => setOriginal(e.target.value)} required />
+          <Field label={t("form.debtAmount")}>
+            <TextInput type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </Field>
-          <Field label={t("form.currentBalance")}>
-            <TextInput type="number" step="0.01" min="0" value={current} onChange={(e) => setCurrent(e.target.value)} required />
-          </Field>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label={t("form.interestRate")}>
-            <TextInput type="number" step="0.01" min="0" value={rate} onChange={(e) => setRate(e.target.value)} />
-          </Field>
-          <Field label={t("form.minimumPayment")}>
-            <TextInput type="number" step="0.01" min="0" value={minPayment} onChange={(e) => setMinPayment(e.target.value)} />
-          </Field>
-          <Field label={t("form.dueDay")}>
-            <TextInput type="number" min="1" max="31" value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
+          <Field label={t("form.debtPaid")}>
+            <TextInput type="number" step="0.01" min="0" value={paid} onChange={(e) => setPaid(e.target.value)} placeholder="0.00" />
           </Field>
         </div>
         <div className="flex items-center justify-end gap-2 pt-2">
