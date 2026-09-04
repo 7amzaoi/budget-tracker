@@ -50,7 +50,6 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
   const [category, setCategory] = useState<string>("others");
   const [accountId, setAccountId] = useState<string>("");
   const [date, setDate] = useState(toLocalInput(new Date().toISOString()));
-  const [paymentMethod, setPaymentMethod] = useState("");
   const [status, setStatus] = useState<Transaction["status"]>("completed");
   const [notes, setNotes] = useState("");
 
@@ -64,7 +63,6 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
       setCategory(transaction.category || "others");
       setAccountId(transaction.account_id || "");
       setDate(toLocalInput(transaction.date));
-      setPaymentMethod(transaction.payment_method || "");
       setStatus(transaction.status);
       setNotes(transaction.notes || "");
     } else {
@@ -74,7 +72,6 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
       setCategory(defaultDirection === "income" ? "income" : "others");
       setAccountId("");
       setDate(toLocalInput(new Date().toISOString()));
-      setPaymentMethod("");
       setStatus("completed");
       setNotes("");
     }
@@ -107,7 +104,6 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
         category,
         account_id: accountId || null,
         date: new Date(date).toISOString(),
-        payment_method: paymentMethod.trim(),
         status,
         notes: notes.trim(),
       };
@@ -196,19 +192,14 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("form.paymentMethod")}>
-            <TextInput value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} placeholder="Visa •• 4242" />
-          </Field>
-          <Field label={t("form.status")}>
-            <SelectInput value={status} onChange={(e) => setStatus(e.target.value as Transaction["status"])}>
-              <option value="completed">{t("form.statusCompleted")}</option>
-              <option value="pending">{t("form.statusPending")}</option>
-              <option value="failed">{t("form.statusFailed")}</option>
-              <option value="cancelled">{t("form.statusCancelled")}</option>
-            </SelectInput>
-          </Field>
-        </div>
+        <Field label={t("form.status")}>
+          <SelectInput value={status} onChange={(e) => setStatus(e.target.value as Transaction["status"])}>
+            <option value="completed">{t("form.statusCompleted")}</option>
+            <option value="pending">{t("form.statusPending")}</option>
+            <option value="failed">{t("form.statusFailed")}</option>
+            <option value="cancelled">{t("form.statusCancelled")}</option>
+          </SelectInput>
+        </Field>
 
         <Field label={t("form.notes")}>
           <TextareaInput rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("form.notesPlaceholder")} />
