@@ -340,13 +340,12 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
         {/* Transaction Table */}
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
           {/* Header */}
-          <div className="grid grid-cols-[120px_1fr_140px_140px_160px_120px_100px_50px] gap-4 px-5 py-3 border-b border-[var(--border)] bg-[var(--secondary)]/50">
+          <div className="grid grid-cols-[120px_1fr_140px_140px_120px_100px_50px] gap-4 px-5 py-3 border-b border-[var(--border)] bg-[var(--secondary)]/50">
             {[
               { k: "date", label: t("transactions.date") },
               { k: "merchant", label: t("transactions.merchant") },
               { k: "category", label: t("transactions.category") },
               { k: "account", label: t("transactions.account") },
-              { k: "payment", label: t("transactions.paymentMethod") },
               { k: "amount", label: t("transactions.amount") },
               { k: "status", label: t("transactions.status") },
               { k: "actions", label: "" },
@@ -368,7 +367,7 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
             return (
               <div
                 key={txn.id}
-                className="grid grid-cols-[120px_1fr_140px_140px_160px_120px_100px_50px] gap-4 px-5 py-3.5 border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-card-hover)] transition-colors items-center"
+                className="grid grid-cols-[120px_1fr_140px_140px_120px_100px_50px] gap-4 px-5 py-3.5 border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-card-hover)] transition-colors items-center"
               >
                 {/* Date */}
                 <div>
@@ -403,11 +402,6 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
                 {/* Account */}
                 <div className="text-sm text-[var(--text-secondary)]">
                   {account?.name || "—"}
-                </div>
-
-                {/* Payment Method */}
-                <div className="text-sm text-[var(--text-secondary)]">
-                  {txn.payment_method || "—"}
                 </div>
 
                 {/* Amount */}
