@@ -120,37 +120,54 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
 
       <div className="p-6 space-y-6">
         {/* Total Balance Card */}
-        <div className="rounded-2xl bg-gradient-to-r from-[var(--primary)] to-[#8B7CF7] p-6 text-white" style={{ boxShadow: "0 8px 32px rgba(108,92,231,0.25)" }}>
-          <div className="flex items-center justify-between mb-1">
-            <p className="text-sm text-white/70">{t("wallet.totalBalance")}</p>
-            <button
-              onClick={() => setShowBalance((v) => !v)}
-              className="text-white/60 hover:text-white/90 transition-colors"
-              aria-label="Toggle balance visibility"
-            >
-              {showBalance ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-            </button>
-          </div>
-          <p className="text-4xl font-bold tracking-tight">
-            {showBalance ? <>$<AnimatedCounter value={totalBalance} /></> : "••••••"}
-          </p>
-          <div className="flex items-center gap-6 mt-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
-                <ArrowDownRight className="h-4 w-4" />
+        <div
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--primary)] to-[#8B7CF7] p-6 text-white"
+          style={{ boxShadow: "0 8px 32px rgba(108,92,231,0.25)" }}
+        >
+          {/* Decorative shapes */}
+          <div className="pointer-events-none absolute -top-12 -end-10 h-44 w-44 rounded-full bg-white/10" />
+          <div className="pointer-events-none absolute -bottom-16 end-24 h-52 w-52 rounded-full bg-white/5" />
+
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            {/* Left: balance */}
+            <div>
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
+                  <Wallet className="h-[18px] w-[18px]" />
+                </div>
+                <p className="text-sm text-white/80">{t("wallet.totalBalance")}</p>
+                <button
+                  onClick={() => setShowBalance((v) => !v)}
+                  className="ms-1 text-white/60 hover:text-white transition-colors"
+                  aria-label="Toggle balance visibility"
+                >
+                  {showBalance ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </button>
               </div>
-              <div>
-                <p className="text-xs text-white/60">{t("wallet.income")}</p>
-                <p className="text-sm font-semibold">${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
-              </div>
+              <p className="mt-3 text-4xl font-bold tracking-tight tabular-nums">
+                {showBalance ? <AnimatedCounter value={totalBalance} /> : "••••••"}
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
-                <ArrowUpRight className="h-4 w-4" />
+
+            {/* Right: income / expenses chips */}
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
+                  <ArrowDownRight className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-[11px] text-white/70">{t("wallet.income")}</p>
+                  <p className="text-sm font-semibold tabular-nums">${monthIncome.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-white/60">{t("wallet.expenses")}</p>
-                <p className="text-sm font-semibold">${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+              <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
+                  <ArrowUpRight className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-[11px] text-white/70">{t("wallet.expenses")}</p>
+                  <p className="text-sm font-semibold tabular-nums">${monthExpenses.toLocaleString("en-US", { minimumFractionDigits: 2 })}</p>
+                </div>
               </div>
             </div>
           </div>
