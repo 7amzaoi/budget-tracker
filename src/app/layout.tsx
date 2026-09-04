@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
 import { CurrencyProvider } from "@/lib/i18n/currency-context";
+import { AccentInit } from "@/components/providers/accent-init";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
         >
           <LocaleProvider>
             <CurrencyProvider>
+              <AccentInit />
               <QueryProvider>
                 <TooltipProvider>
                   {children}

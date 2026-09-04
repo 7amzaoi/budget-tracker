@@ -53,6 +53,7 @@
 :root {
   /* ── Budget Tracker Design Tokens ── */
   --radius: 0.75rem;
+  color-scheme: light;
 
   /* shadcn overrides mapped to our design system */
   --background: #F5F5FA;
@@ -117,6 +118,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #0B0B12;
   --foreground: #F1F1F6;
   --card: #13131F;

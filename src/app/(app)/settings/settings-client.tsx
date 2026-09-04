@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   User, Lock, Bell, Palette, DollarSign, Globe, Shield, CreditCard,
   Smartphone, Check, Save,
-  Settings as SettingsIcon, MoreVertical,
+  MoreVertical,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TopBar } from "@/components/layout/topbar";
@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { useCurrency } from "@/lib/i18n/currency-context";
+import { ACCENTS, applyAccent, getStoredAccent } from "@/lib/theme-accent";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
@@ -42,17 +43,16 @@ interface SettingsClientProps {
   accounts: Account[];
 }
 
-const settingsTabs: { id: string; labelKey: TranslationKey; descKey: TranslationKey; icon: typeof User }[] = [
-  { id: "profile", labelKey: "settings.navProfile", descKey: "settings.navProfileDesc", icon: User },
-  { id: "account", labelKey: "settings.navAccount", descKey: "settings.navAccountDesc", icon: SettingsIcon },
-  { id: "security", labelKey: "settings.navSecurity", descKey: "settings.navSecurityDesc", icon: Lock },
-  { id: "notifications", labelKey: "settings.navNotifications", descKey: "settings.navNotificationsDesc", icon: Bell },
-  { id: "appearance", labelKey: "settings.navAppearance", descKey: "settings.navAppearanceDesc", icon: Palette },
-  { id: "currency", labelKey: "settings.navCurrency", descKey: "settings.navCurrencyDesc", icon: DollarSign },
-  { id: "language", labelKey: "settings.navLanguage", descKey: "settings.navLanguageDesc", icon: Globe },
-  { id: "privacy", labelKey: "settings.navPrivacy", descKey: "settings.navPrivacyDesc", icon: Shield },
-  { id: "connected", labelKey: "settings.navConnected", descKey: "settings.navConnectedDesc", icon: CreditCard },
-  { id: "subscription", labelKey: "settings.navSubscription", descKey: "settings.navSubscriptionDesc", icon: Smartphone },
+// Each tab scrolls to a real section on the page (by target id).
+const settingsTabs: { id: string; target: string; labelKey: TranslationKey; descKey: TranslationKey; icon: typeof User }[] = [
+  { id: "profile", target: "sec-profile", labelKey: "settings.navProfile", descKey: "settings.navProfileDesc", icon: User },
+  { id: "appearance", target: "sec-preferences", labelKey: "settings.navAppearance", descKey: "settings.navAppearanceDesc", icon: Palette },
+  { id: "currency", target: "sec-preferences", labelKey: "settings.navCurrency", descKey: "settings.navCurrencyDesc", icon: DollarSign },
+  { id: "language", target: "sec-preferences", labelKey: "settings.navLanguage", descKey: "settings.navLanguageDesc", icon: Globe },
+  { id: "notifications", target: "sec-notifications", labelKey: "settings.navNotifications", descKey: "settings.navNotificationsDesc", icon: Bell },
+  { id: "security", target: "sec-security", labelKey: "settings.navSecurity", descKey: "settings.navSecurityDesc", icon: Lock },
+  { id: "connected", target: "sec-connected", labelKey: "settings.navConnected", descKey: "settings.navConnectedDesc", icon: CreditCard },
+  { id: "subscription", target: "sec-subscription", labelKey: "settings.navSubscription", descKey: "settings.navSubscriptionDesc", icon: Smartphone },
 ];
 
 export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientProps) {
@@ -69,8 +69,17 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
   const [name, setName] = useState(user.full_name);
   const [email] = useState(user.email);
   const [phone, setPhone] = useState("");
-  const [location, setLocation] = useState("New York, USA");
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Accent color (client-only preference)
+  const [accent, setAccent] = useState("purple");
+  useEffect(() => {
+    setAccent(getStoredAccent());
+  }, []);
+  const handleAccentChange = (key: string) => {
+    setAccent(key);
+    applyAccent(key, true);
+  };
 
   // Preferences
   const [currency, setCurrency] = useState(user.currency);
@@ -166,7 +175,10 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
             {settingsTabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  document.getElementById(tab.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
                 className={cn(
                   "flex items-start gap-3 w-full rounded-lg px-3 py-2.5 text-start transition-colors",
                   activeTab === tab.id
@@ -186,7 +198,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
           {/* Center: Main Content */}
           <div className="space-y-6">
             {/* Profile Information */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div id="sec-profile" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
               <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("settings.profile")}</h2>
 
               <div className="flex items-start gap-6 mb-6">
@@ -221,29 +233,14 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 mb-5">
-                <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.phoneNumber")}</label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.location")}</label>
-                  <select
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)]"
-                  >
-                    <option>New York, USA</option>
-                    <option>London, UK</option>
-                    <option>Dubai, UAE</option>
-                    <option>Amman, Jordan</option>
-                  </select>
-                </div>
+              <div className="mb-5">
+                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.phoneNumber")}</label>
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)]"
+                />
               </div>
 
               <div className="flex justify-end">
@@ -261,7 +258,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
             </div>
 
             {/* Preferences */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div id="sec-preferences" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
               <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("settings.preferences")}</h2>
 
               <div className="grid grid-cols-2 gap-4 mb-4">
@@ -308,12 +305,32 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.customAccent")}</label>
-                  <select className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]">
-                    <option>Purple</option>
-                    <option>Blue</option>
-                    <option>Green</option>
-                    <option>Red</option>
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={accent}
+                      onChange={(e) => handleAccentChange(e.target.value)}
+                      className="h-10 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
+                    >
+                      {ACCENTS.map((a) => (
+                        <option key={a.key} value={a.key}>{a.label}</option>
+                      ))}
+                    </select>
+                    <div className="flex items-center gap-1.5">
+                      {ACCENTS.map((a) => (
+                        <button
+                          key={a.key}
+                          type="button"
+                          onClick={() => handleAccentChange(a.key)}
+                          aria-label={a.label}
+                          className={cn(
+                            "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110",
+                            accent === a.key ? "border-[var(--text-primary)]" : "border-transparent"
+                          )}
+                          style={{ backgroundColor: a.primary }}
+                        />
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -356,7 +373,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
             </div>
 
             {/* Notification Preferences */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div id="sec-notifications" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
               <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("settings.notifications")}</h2>
 
               <div className="space-y-5">
@@ -412,7 +429,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
           {/* Right Sidebar */}
           <div className="space-y-6">
             {/* Security */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div id="sec-security" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("settings.security")}</h3>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -458,7 +475,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
             </div>
 
             {/* Connected Accounts */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div id="sec-connected" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("settings.connectedAccounts")}</h3>
                 <button className="text-xs font-medium text-[var(--primary)] hover:underline">{t("settings.viewAll")}</button>
@@ -493,7 +510,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
             </div>
 
             {/* Subscription */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div id="sec-subscription" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("settings.subscription")}</h3>
                 <span className="text-xs font-medium bg-[var(--primary)] text-white rounded-full px-2.5 py-0.5">{t("settings.premiumPlan")}</span>
