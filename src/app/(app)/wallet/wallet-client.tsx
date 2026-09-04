@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Plus, MoreVertical, Eye, EyeOff, ArrowUpRight, ArrowDownRight,
   Wallet, CreditCard, Landmark, Banknote, PiggyBank, TrendingUp,
@@ -24,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { useOptimisticList } from "@/lib/use-optimistic-list";
 import { useLocale } from "@/lib/i18n/locale-context";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
@@ -63,9 +63,9 @@ const accountTypeKeys: Record<string, TranslationKey> = {
 
 export function WalletClient({ accounts, transactions }: WalletClientProps) {
   const { t, locale } = useLocale();
-  const router = useRouter();
   const toast = useToast();
   const supabase = createClient();
+  const { items: accountItems, upsert, remove } = useOptimisticList(accounts);
   const [addOpen, setAddOpen] = useState(false);
   const [editAccount, setEditAccount] = useState<Account | null>(null);
   const [deleteAccount, setDeleteAccount] = useState<Account | null>(null);
@@ -80,29 +80,31 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
 
   const handleDelete = async () => {
     if (!deleteAccount) return;
-    const { error } = await supabase.from("accounts").delete().eq("id", deleteAccount.id);
+    const target = deleteAccount;
+    remove(target.id); // optimistic
+    const { error } = await supabase.from("accounts").delete().eq("id", target.id);
     if (error) {
+      upsert(target); // rollback
       toast(t("form.error"), "error");
       return;
     }
     toast(t("form.deleted"));
-    router.refresh();
   };
 
-  const totalBalance = accounts.reduce((s, a) => s + Number(a.balance), 0);
+  const totalBalance = accountItems.reduce((s, a) => s + Number(a.balance), 0);
   const monthIncome = transactions.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
   const monthExpenses = transactions.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
 
   // Balance distribution donut
   const balanceData = useMemo(() => {
-    return accounts
+    return accountItems
       .filter((a) => Number(a.balance) > 0)
       .map((a) => ({
         name: a.name,
         value: Number(a.balance),
         color: accountColors[a.type] || "#9CA3AF",
       }));
-  }, [accounts]);
+  }, [accountItems]);
 
   // Recent transactions
   const recentTxns = transactions.slice(0, 8);
@@ -201,7 +203,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                 </button>
               </div>
               <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {accounts.map((account) => {
+                {accountItems.map((account) => {
                   const IconComp = accountIcons[account.type] || Wallet;
                   const color = accountColors[account.type] || "#9CA3AF";
                   const balance = Number(account.balance);
@@ -291,7 +293,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
               <div className="space-y-3">
                 {recentTxns.map((txn) => {
                   const isIncome = txn.direction === "income";
-                  const account = accounts.find((a) => a.id === txn.account_id);
+                  const account = accountItems.find((a) => a.id === txn.account_id);
                   return (
                     <div key={txn.id} className="flex items-center gap-3 py-1">
                       <div className={cn(
@@ -344,7 +346,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                         </PieChart>
                       </ResponsiveContainer>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-sm font-bold text-[var(--text-primary)]">{accounts.length}</span>
+                        <span className="text-sm font-bold text-[var(--text-primary)]">{accountItems.length}</span>
                         <span className="text-[10px] text-[var(--text-muted)]">{t("wallet.accountsCount")}</span>
                       </div>
                     </div>
@@ -409,7 +411,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
               <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("wallet.accountTypes")}</h3>
               <div className="space-y-3">
                 {Object.entries(
-                  accounts.reduce((acc, a) => {
+                  accountItems.reduce((acc, a) => {
                     acc[a.type] = (acc[a.type] || 0) + 1;
                     return acc;
                   }, {} as Record<string, number>)
@@ -433,8 +435,8 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
         </div>
       </div>
 
-      <AccountDialog open={addOpen} onClose={() => setAddOpen(false)} />
-      <AccountDialog open={!!editAccount} onClose={() => setEditAccount(null)} account={editAccount} />
+      <AccountDialog open={addOpen} onClose={() => setAddOpen(false)} onSaved={upsert} />
+      <AccountDialog open={!!editAccount} onClose={() => setEditAccount(null)} account={editAccount} onSaved={upsert} />
       <ConfirmDialog
         open={!!deleteAccount}
         onClose={() => setDeleteAccount(null)}
@@ -446,7 +448,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
         open={txnOpen}
         onClose={() => setTxnOpen(false)}
         defaultDirection={txnDirection}
-        accounts={accounts}
+        accounts={accountItems}
       />
     </div>
   );

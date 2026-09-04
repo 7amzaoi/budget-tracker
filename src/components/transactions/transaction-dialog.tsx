@@ -23,6 +23,8 @@ interface TransactionDialogProps {
   defaultDirection?: "income" | "expense";
   /** Optional accounts list; if omitted, fetched on open. */
   accounts?: Account[];
+  /** If provided, called with the saved row for optimistic updates instead of router.refresh(). */
+  onSaved?: (row: Transaction) => void;
 }
 
 function toLocalInput(iso: string) {
@@ -32,7 +34,7 @@ function toLocalInput(iso: string) {
   return local.toISOString().slice(0, 16);
 }
 
-export function TransactionDialog({ open, onClose, transaction, defaultDirection = "expense", accounts: accountsProp }: TransactionDialogProps) {
+export function TransactionDialog({ open, onClose, transaction, defaultDirection = "expense", accounts: accountsProp, onSaved }: TransactionDialogProps) {
   const { t } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -110,19 +112,23 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
         notes: notes.trim(),
       };
 
+      let row: Transaction | null = null;
       if (isEdit && transaction) {
-        const { error } = await supabase.from("transactions").update(payload).eq("id", transaction.id);
+        const { data, error } = await supabase.from("transactions").update(payload).eq("id", transaction.id).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.updated"));
       } else {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("No user");
-        const { error } = await supabase.from("transactions").insert({ ...payload, user_id: user.id });
+        const { data, error } = await supabase.from("transactions").insert({ ...payload, user_id: user.id }).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.created"));
       }
       onClose();
-      router.refresh();
+      if (onSaved && row) onSaved(row);
+      else router.refresh();
     } catch {
       toast(t("form.error"), "error");
     } finally {

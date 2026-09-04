@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { useOptimisticList } from "@/lib/use-optimistic-list";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
   const router = useRouter();
   const toast = useToast();
   const supabase = createClient();
+  const { items: budgetItems, upsert, remove } = useOptimisticList(budgets);
   const [addOpen, setAddOpen] = useState(false);
   const [editBudget, setEditBudget] = useState<Budget | null>(null);
   const [deleteBudget, setDeleteBudget] = useState<Budget | null>(null);
@@ -77,13 +79,15 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
   const handleDelete = async () => {
     if (!deleteBudget) return;
-    const { error } = await supabase.from("budgets").delete().eq("id", deleteBudget.id);
+    const target = deleteBudget;
+    remove(target.id); // optimistic
+    const { error } = await supabase.from("budgets").delete().eq("id", target.id);
     if (error) {
+      upsert(target); // rollback
       toast(t("form.error"), "error");
       return;
     }
     toast(t("form.deleted"));
-    router.refresh();
   };
 
   // Calculate spent per category from transactions
@@ -97,7 +101,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
   // Enrich budgets with spent data
   const enrichedBudgets = useMemo(() => {
-    return budgets.map((b) => {
+    return budgetItems.map((b) => {
       const spent = spentByCategory[b.category] || 0;
       const limit = Number(b.monthly_limit);
       const remaining = limit - spent;
@@ -106,7 +110,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
         pct >= 100 ? "exceeded" : pct >= 90 ? "almostReached" : "onTrack";
       return { ...b, spent, limit, remaining, pct, status };
     });
-  }, [budgets, spentByCategory]);
+  }, [budgetItems, spentByCategory]);
 
   // Apply search / status filter / sort for display
   const displayedBudgets = useMemo(() => {
@@ -514,8 +518,8 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
         </div>
       </div>
 
-      <BudgetDialog open={addOpen} onClose={() => setAddOpen(false)} defaultMonth={currentMonth} />
-      <BudgetDialog open={!!editBudget} onClose={() => setEditBudget(null)} budget={editBudget} defaultMonth={currentMonth} />
+      <BudgetDialog open={addOpen} onClose={() => setAddOpen(false)} defaultMonth={currentMonth} onSaved={upsert} />
+      <BudgetDialog open={!!editBudget} onClose={() => setEditBudget(null)} budget={editBudget} defaultMonth={currentMonth} onSaved={upsert} />
       <ConfirmDialog
         open={!!deleteBudget}
         onClose={() => setDeleteBudget(null)}

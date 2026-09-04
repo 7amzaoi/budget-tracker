@@ -16,9 +16,10 @@ interface AccountDialogProps {
   open: boolean;
   onClose: () => void;
   account?: Account | null;
+  onSaved?: (row: Account) => void;
 }
 
-export function AccountDialog({ open, onClose, account }: AccountDialogProps) {
+export function AccountDialog({ open, onClose, account, onSaved }: AccountDialogProps) {
   const { t } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -65,19 +66,23 @@ export function AccountDialog({ open, onClose, account }: AccountDialogProps) {
         last4: last4.trim().slice(0, 4),
         balance: bal,
       };
+      let row: Account | null = null;
       if (isEdit && account) {
-        const { error } = await supabase.from("accounts").update(payload).eq("id", account.id);
+        const { data, error } = await supabase.from("accounts").update(payload).eq("id", account.id).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.updated"));
       } else {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("No user");
-        const { error } = await supabase.from("accounts").insert({ ...payload, user_id: user.id });
+        const { data, error } = await supabase.from("accounts").insert({ ...payload, user_id: user.id }).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.created"));
       }
       onClose();
-      router.refresh();
+      if (onSaved && row) onSaved(row);
+      else router.refresh();
     } catch {
       toast(t("form.error"), "error");
     } finally {

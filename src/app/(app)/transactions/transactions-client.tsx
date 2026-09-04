@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import {
   Search, Calendar, Filter, ArrowUpDown, ChevronDown, Download,
   ArrowDownCircle, ArrowUpCircle, TrendingUp, FileText,
@@ -22,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { useOptimisticList } from "@/lib/use-optimistic-list";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -51,9 +51,9 @@ const PAGE_SIZE = 10;
 
 export function TransactionsClient({ transactions, accounts }: TransactionsClientProps) {
   const { t } = useLocale();
-  const router = useRouter();
   const toast = useToast();
   const supabase = createClient();
+  const { items: txns, upsert, remove } = useOptimisticList(transactions);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "income" | "expense">("all");
   const [dateRange, setDateRange] = useState<"thisMonth" | "lastMonth" | "last3" | "all">("all");
@@ -66,18 +66,20 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
 
   const handleDelete = async () => {
     if (!deleteTxn) return;
-    const { error } = await supabase.from("transactions").delete().eq("id", deleteTxn.id);
+    const target = deleteTxn;
+    remove(target.id); // optimistic
+    const { error } = await supabase.from("transactions").delete().eq("id", target.id);
     if (error) {
+      upsert(target); // rollback
       toast(t("form.error"), "error");
       return;
     }
     toast(t("form.deleted"));
-    router.refresh();
   };
 
   // Filtered transactions
   const filtered = useMemo(() => {
-    let result = transactions;
+    let result = txns;
 
     if (filter !== "all") {
       result = result.filter((t) => t.direction === filter);
@@ -126,7 +128,7 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
     });
 
     return sorted;
-  }, [transactions, filter, categoryFilter, dateRange, search, sortBy]);
+  }, [txns, filter, categoryFilter, dateRange, search, sortBy]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -165,8 +167,8 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
   const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevMonth = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, "0")}`;
 
-  const thisMonthTxns = transactions.filter((t) => t.date.startsWith(currentMonth));
-  const prevMonthTxns = transactions.filter((t) => t.date.startsWith(prevMonth));
+  const thisMonthTxns = txns.filter((t) => t.date.startsWith(currentMonth));
+  const prevMonthTxns = txns.filter((t) => t.date.startsWith(prevMonth));
   const sumBy = (list: Transaction[], dir: "income" | "expense") =>
     list.filter((t) => t.direction === dir).reduce((s, t) => s + Number(t.amount), 0);
 
@@ -519,6 +521,7 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
         onClose={() => setEditTxn(null)}
         transaction={editTxn}
         accounts={accounts}
+        onSaved={upsert}
       />
 
       {/* Delete confirm */}

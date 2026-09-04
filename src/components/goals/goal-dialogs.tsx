@@ -16,9 +16,10 @@ interface GoalDialogProps {
   open: boolean;
   onClose: () => void;
   goal?: Goal | null;
+  onSaved?: (row: Goal) => void;
 }
 
-export function GoalDialog({ open, onClose, goal }: GoalDialogProps) {
+export function GoalDialog({ open, onClose, goal, onSaved }: GoalDialogProps) {
   const { t } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -65,24 +66,28 @@ export function GoalDialog({ open, onClose, goal }: GoalDialogProps) {
         target_date: targetDate || null,
         monthly_contribution: parseFloat(monthly) || 0,
       };
+      let row: Goal | null = null;
       if (isEdit && goal) {
-        const { error } = await supabase.from("goals").update(payload).eq("id", goal.id);
+        const { data, error } = await supabase.from("goals").update(payload).eq("id", goal.id).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.updated"));
       } else {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("No user");
-        const { error } = await supabase.from("goals").insert({
+        const { data, error } = await supabase.from("goals").insert({
           ...payload,
           user_id: user.id,
           color: goalColors[Math.floor(Math.random() * goalColors.length)],
           icon: "Target",
-        });
+        }).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.created"));
       }
       onClose();
-      router.refresh();
+      if (onSaved && row) onSaved(row);
+      else router.refresh();
     } catch {
       toast(t("form.error"), "error");
     } finally {
@@ -125,9 +130,10 @@ interface ContributeDialogProps {
   open: boolean;
   onClose: () => void;
   goal: Goal | null;
+  onSaved?: (row: Goal) => void;
 }
 
-export function ContributeDialog({ open, onClose, goal }: ContributeDialogProps) {
+export function ContributeDialog({ open, onClose, goal, onSaved }: ContributeDialogProps) {
   const { t } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -158,14 +164,17 @@ export function ContributeDialog({ open, onClose, goal }: ContributeDialogProps)
         amount: amt,
       });
       if (cErr) throw cErr;
-      const { error: gErr } = await supabase
+      const { data: updated, error: gErr } = await supabase
         .from("goals")
         .update({ current_amount: Number(goal.current_amount) + amt })
-        .eq("id", goal.id);
+        .eq("id", goal.id)
+        .select()
+        .single();
       if (gErr) throw gErr;
       toast(t("form.saved"));
       onClose();
-      router.refresh();
+      if (onSaved && updated) onSaved(updated);
+      else router.refresh();
     } catch {
       toast(t("form.error"), "error");
     } finally {

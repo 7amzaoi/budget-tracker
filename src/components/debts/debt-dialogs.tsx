@@ -17,9 +17,10 @@ interface DebtDialogProps {
   open: boolean;
   onClose: () => void;
   debt?: Debt | null;
+  onSaved?: (row: Debt) => void;
 }
 
-export function DebtDialog({ open, onClose, debt }: DebtDialogProps) {
+export function DebtDialog({ open, onClose, debt, onSaved }: DebtDialogProps) {
   const { t } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -80,19 +81,23 @@ export function DebtDialog({ open, onClose, debt }: DebtDialogProps) {
         due_day: dueDay ? parseInt(dueDay) : null,
         status: (curr <= 0 ? "paid_off" : "active") as Debt["status"],
       };
+      let row: Debt | null = null;
       if (isEdit && debt) {
-        const { error } = await supabase.from("debts").update(payload).eq("id", debt.id);
+        const { data, error } = await supabase.from("debts").update(payload).eq("id", debt.id).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.updated"));
       } else {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("No user");
-        const { error } = await supabase.from("debts").insert({ ...payload, user_id: user.id });
+        const { data, error } = await supabase.from("debts").insert({ ...payload, user_id: user.id }).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.created"));
       }
       onClose();
-      router.refresh();
+      if (onSaved && row) onSaved(row);
+      else router.refresh();
     } catch {
       toast(t("form.error"), "error");
     } finally {
@@ -150,9 +155,10 @@ interface PaymentDialogProps {
   open: boolean;
   onClose: () => void;
   debt: Debt | null;
+  onSaved?: (row: Debt) => void;
 }
 
-export function PaymentDialog({ open, onClose, debt }: PaymentDialogProps) {
+export function PaymentDialog({ open, onClose, debt, onSaved }: PaymentDialogProps) {
   const { t } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -184,14 +190,17 @@ export function PaymentDialog({ open, onClose, debt }: PaymentDialogProps) {
       });
       if (pErr) throw pErr;
       const newBalance = Math.max(0, Number(debt.current_balance) - amt);
-      const { error: dErr } = await supabase
+      const { data: updated, error: dErr } = await supabase
         .from("debts")
         .update({ current_balance: newBalance, status: newBalance <= 0 ? "paid_off" : "active" })
-        .eq("id", debt.id);
+        .eq("id", debt.id)
+        .select()
+        .single();
       if (dErr) throw dErr;
       toast(t("form.saved"));
       onClose();
-      router.refresh();
+      if (onSaved && updated) onSaved(updated);
+      else router.refresh();
     } catch {
       toast(t("form.error"), "error");
     } finally {

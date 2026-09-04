@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Plus, MoreVertical, Calendar, DollarSign, TrendingUp, Target,
   ChevronDown, ArrowUp, Pencil, Trash2,
@@ -22,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { useOptimisticList } from "@/lib/use-optimistic-list";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { goalColors } from "@/lib/tokens";
 import type { Database } from "@/lib/supabase/types";
@@ -45,9 +45,9 @@ const goalIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement
 
 export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   const { t, locale } = useLocale();
-  const router = useRouter();
   const toast = useToast();
   const supabase = createClient();
+  const { items: goalItems, upsert, remove } = useOptimisticList(goals);
   const [addOpen, setAddOpen] = useState(false);
   const [editGoal, setEditGoal] = useState<Goal | null>(null);
   const [deleteGoal, setDeleteGoal] = useState<Goal | null>(null);
@@ -55,18 +55,20 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
 
   const handleDelete = async () => {
     if (!deleteGoal) return;
-    const { error } = await supabase.from("goals").delete().eq("id", deleteGoal.id);
+    const target = deleteGoal;
+    remove(target.id); // optimistic
+    const { error } = await supabase.from("goals").delete().eq("id", target.id);
     if (error) {
+      upsert(target); // rollback
       toast(t("form.error"), "error");
       return;
     }
     toast(t("form.deleted"));
-    router.refresh();
   };
 
   // Enrich goals with progress
   const enrichedGoals = useMemo(() => {
-    return goals.map((g, i) => {
+    return goalItems.map((g, i) => {
       const current = Number(g.current_amount);
       const target = Number(g.target_amount);
       const pct = target > 0 ? Math.round((current / target) * 100) : 0;
@@ -75,7 +77,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
         pct >= 60 ? "onTrack" : pct >= 30 ? "behind" : "justStarted";
       return { ...g, current, target, pct, color, status };
     });
-  }, [goals]);
+  }, [goalItems]);
 
   // Summary
   const totalSaved = enrichedGoals.reduce((s, g) => s + g.current, 0);
@@ -120,7 +122,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
 
   // Recent activity from contributions
   const recentActivity = contributions.slice(0, 5).map((c) => {
-    const goal = goals.find((g) => g.id === c.goal_id);
+    const goal = goalItems.find((g) => g.id === c.goal_id);
     return {
       ...c,
       goalName: goal?.name || "—",
@@ -398,9 +400,9 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
         </div>
       </div>
 
-      <GoalDialog open={addOpen} onClose={() => setAddOpen(false)} />
-      <GoalDialog open={!!editGoal} onClose={() => setEditGoal(null)} goal={editGoal} />
-      <ContributeDialog open={!!contributeGoal} onClose={() => setContributeGoal(null)} goal={contributeGoal} />
+      <GoalDialog open={addOpen} onClose={() => setAddOpen(false)} onSaved={upsert} />
+      <GoalDialog open={!!editGoal} onClose={() => setEditGoal(null)} goal={editGoal} onSaved={upsert} />
+      <ContributeDialog open={!!contributeGoal} onClose={() => setContributeGoal(null)} goal={contributeGoal} onSaved={upsert} />
       <ConfirmDialog
         open={!!deleteGoal}
         onClose={() => setDeleteGoal(null)}

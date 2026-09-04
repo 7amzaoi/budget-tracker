@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Plus, MoreVertical, Calendar, DollarSign, TrendingDown, Percent,
   ArrowRight, ChevronDown, CreditCard, Banknote, Home, Car,
@@ -26,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { useOptimisticList } from "@/lib/use-optimistic-list";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { debtTypes } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
@@ -50,9 +50,9 @@ const debtIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement
 
 export function DebtsClient({ debts, payments }: DebtsClientProps) {
   const { t, locale } = useLocale();
-  const router = useRouter();
   const toast = useToast();
   const supabase = createClient();
+  const { items: debtItems, upsert, remove } = useOptimisticList(debts);
   const [addOpen, setAddOpen] = useState(false);
   const [editDebt, setEditDebt] = useState<Debt | null>(null);
   const [deleteDebt, setDeleteDebt] = useState<Debt | null>(null);
@@ -60,18 +60,20 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
 
   const handleDelete = async () => {
     if (!deleteDebt) return;
-    const { error } = await supabase.from("debts").delete().eq("id", deleteDebt.id);
+    const target = deleteDebt;
+    remove(target.id); // optimistic
+    const { error } = await supabase.from("debts").delete().eq("id", target.id);
     if (error) {
+      upsert(target); // rollback
       toast(t("form.error"), "error");
       return;
     }
     toast(t("form.deleted"));
-    router.refresh();
   };
 
   // Enrich debts
   const enrichedDebts = useMemo(() => {
-    return debts.map((d) => {
+    return debtItems.map((d) => {
       const original = Number(d.original_balance);
       const current = Number(d.current_balance);
       const paid = original - current;
@@ -79,7 +81,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
       const debtType = debtTypes[d.type as keyof typeof debtTypes];
       return { ...d, original, current, paid, pct, debtType };
     });
-  }, [debts]);
+  }, [debtItems]);
 
   // Summary KPIs
   const totalDebt = enrichedDebts.reduce((s, d) => s + d.current, 0);
@@ -117,7 +119,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
 
   // Recent payments with debt name
   const recentPayments = payments.slice(0, 6).map((p) => {
-    const debt = debts.find((d) => d.id === p.debt_id);
+    const debt = debtItems.find((d) => d.id === p.debt_id);
     return { ...p, debtName: debt?.name || "—", debtType: debt?.type || "other" };
   });
 
@@ -477,9 +479,9 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
         </div>
       </div>
 
-      <DebtDialog open={addOpen} onClose={() => setAddOpen(false)} />
-      <DebtDialog open={!!editDebt} onClose={() => setEditDebt(null)} debt={editDebt} />
-      <PaymentDialog open={!!payDebt} onClose={() => setPayDebt(null)} debt={payDebt} />
+      <DebtDialog open={addOpen} onClose={() => setAddOpen(false)} onSaved={upsert} />
+      <DebtDialog open={!!editDebt} onClose={() => setEditDebt(null)} debt={editDebt} onSaved={upsert} />
+      <PaymentDialog open={!!payDebt} onClose={() => setPayDebt(null)} debt={payDebt} onSaved={upsert} />
       <ConfirmDialog
         open={!!deleteDebt}
         onClose={() => setDeleteDebt(null)}

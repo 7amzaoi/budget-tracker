@@ -17,9 +17,10 @@ interface BudgetDialogProps {
   onClose: () => void;
   budget?: Budget | null;
   defaultMonth: string; // "YYYY-MM"
+  onSaved?: (row: Budget) => void;
 }
 
-export function BudgetDialog({ open, onClose, budget, defaultMonth }: BudgetDialogProps) {
+export function BudgetDialog({ open, onClose, budget, defaultMonth, onSaved }: BudgetDialogProps) {
   const { t } = useLocale();
   const toast = useToast();
   const router = useRouter();
@@ -59,19 +60,23 @@ export function BudgetDialog({ open, onClose, budget, defaultMonth }: BudgetDial
         month,
         icon: categories[category as keyof typeof categories]?.icon || "MoreHorizontal",
       };
+      let row: Budget | null = null;
       if (isEdit && budget) {
-        const { error } = await supabase.from("budgets").update(payload).eq("id", budget.id);
+        const { data, error } = await supabase.from("budgets").update(payload).eq("id", budget.id).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.updated"));
       } else {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("No user");
-        const { error } = await supabase.from("budgets").insert({ ...payload, user_id: user.id });
+        const { data, error } = await supabase.from("budgets").insert({ ...payload, user_id: user.id }).select().single();
         if (error) throw error;
+        row = data;
         toast(t("form.created"));
       }
       onClose();
-      router.refresh();
+      if (onSaved && row) onSaved(row);
+      else router.refresh();
     } catch {
       toast(t("form.error"), "error");
     } finally {
