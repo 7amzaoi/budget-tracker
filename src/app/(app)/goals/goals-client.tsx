@@ -50,6 +50,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   const toast = useToast();
   const supabase = createClient();
   const { items: goalItems, upsert, remove } = useOptimisticList(goals);
+  const { items: contribItems, upsert: addContrib } = useOptimisticList(contributions);
   const [addOpen, setAddOpen] = useState(false);
   const [editGoal, setEditGoal] = useState<Goal | null>(null);
   const [deleteGoal, setDeleteGoal] = useState<Goal | null>(null);
@@ -108,7 +109,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
       months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
     }
     const byMonth: Record<string, number> = {};
-    contributions.forEach((c) => {
+    contribItems.forEach((c) => {
       const m = c.contributed_at.slice(0, 7);
       byMonth[m] = (byMonth[m] || 0) + Number(c.amount);
     });
@@ -120,11 +121,14 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
         amount: Math.round(cumulative),
       };
     });
-  }, [contributions, locale]);
+  }, [contribItems, locale]);
 
   // Recent activity from contributions
-  const recentActivity = contributions.slice(0, 5).map((c) => {
-    const goal = goalItems.find((g) => g.id === c.goal_id);
+  const recentActivity = [...contribItems]
+    .sort((a, b) => new Date(b.contributed_at).getTime() - new Date(a.contributed_at).getTime())
+    .slice(0, 5)
+    .map((c) => {
+      const goal = goalItems.find((g) => g.id === c.goal_id);
     return {
       ...c,
       goalName: goal?.name || "—",
@@ -165,7 +169,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                     <div>
                       <p className="text-xs text-[var(--text-muted)]">{t("goals.totalSaved")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
-                        $<AnimatedCounter value={totalSaved} />
+                        <AnimatedCounter value={totalSaved} />
                       </p>
                     </div>
                   </div>
@@ -177,7 +181,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
                     <div>
                       <p className="text-xs text-[var(--text-muted)]">{t("goals.totalTarget")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
-                        $<AnimatedCounter value={totalTarget} />
+                        <AnimatedCounter value={totalTarget} />
                       </p>
                     </div>
                   </div>
@@ -404,7 +408,12 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
 
       <GoalDialog open={addOpen} onClose={() => setAddOpen(false)} onSaved={upsert} />
       <GoalDialog open={!!editGoal} onClose={() => setEditGoal(null)} goal={editGoal} onSaved={upsert} />
-      <ContributeDialog open={!!contributeGoal} onClose={() => setContributeGoal(null)} goal={contributeGoal} onSaved={upsert} />
+      <ContributeDialog
+        open={!!contributeGoal}
+        onClose={() => setContributeGoal(null)}
+        goal={contributeGoal}
+        onSaved={(g, c) => { upsert(g); if (c) addContrib(c); }}
+      />
       <ConfirmDialog
         open={!!deleteGoal}
         onClose={() => setDeleteGoal(null)}

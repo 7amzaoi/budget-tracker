@@ -11,6 +11,7 @@ import { goalColors } from "@/lib/tokens";
 import type { Database } from "@/lib/supabase/types";
 
 type Goal = Database["public"]["Tables"]["goals"]["Row"];
+type GoalContribution = Database["public"]["Tables"]["goal_contributions"]["Row"];
 
 interface GoalDialogProps {
   open: boolean;
@@ -130,7 +131,7 @@ interface ContributeDialogProps {
   open: boolean;
   onClose: () => void;
   goal: Goal | null;
-  onSaved?: (row: Goal) => void;
+  onSaved?: (goal: Goal, contribution?: GoalContribution) => void;
 }
 
 export function ContributeDialog({ open, onClose, goal, onSaved }: ContributeDialogProps) {
@@ -158,11 +159,11 @@ export function ContributeDialog({ open, onClose, goal, onSaved }: ContributeDia
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("No user");
-      const { error: cErr } = await supabase.from("goal_contributions").insert({
+      const { data: contribution, error: cErr } = await supabase.from("goal_contributions").insert({
         goal_id: goal.id,
         user_id: user.id,
         amount: amt,
-      });
+      }).select().single();
       if (cErr) throw cErr;
       const { data: updated, error: gErr } = await supabase
         .from("goals")
@@ -173,7 +174,7 @@ export function ContributeDialog({ open, onClose, goal, onSaved }: ContributeDia
       if (gErr) throw gErr;
       toast(t("form.saved"));
       onClose();
-      if (onSaved && updated) onSaved(updated);
+      if (onSaved && updated) onSaved(updated, contribution ?? undefined);
       else router.refresh();
     } catch {
       toast(t("form.error"), "error");

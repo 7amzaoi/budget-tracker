@@ -256,7 +256,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                     <div>
                       <p className="text-xs text-[var(--text-muted)]">{t("budgets.totalBudget")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
-                        $<AnimatedCounter value={totalBudget} />
+                        <AnimatedCounter value={totalBudget} />
                       </p>
                     </div>
                   </div>
@@ -268,7 +268,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                     <div>
                       <p className="text-xs text-[var(--text-muted)]">{t("budgets.totalSpent")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
-                        $<AnimatedCounter value={totalSpent} />
+                        <AnimatedCounter value={totalSpent} />
                       </p>
                     </div>
                   </div>
@@ -280,7 +280,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                     <div>
                       <p className="text-xs text-[var(--text-muted)]">{t("budgets.remaining")}</p>
                       <p className="text-xl font-bold text-[var(--text-primary)]">
-                        $<AnimatedCounter value={totalRemaining > 0 ? totalRemaining : 0} />
+                        <AnimatedCounter value={totalRemaining > 0 ? totalRemaining : 0} />
                       </p>
                     </div>
                   </div>
