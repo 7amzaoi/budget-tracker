@@ -161,6 +161,15 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
   const daysInMonth = dailyData.length || 1;
   const avgDailySpend = totalExpenses / daysInMonth;
 
+  // Real month-over-month trends
+  const expenseTrend = pctChange(totalExpenses, prevExpenses); // signed % or undefined
+  const prevDays = new Set(prevTxns.filter((t) => t.direction === "expense").map((t) => t.date.slice(0, 10))).size || 1;
+  const avgDailyTrend = pctChange(avgDailySpend, prevExpenses / prevDays);
+  const largestExpense = [...monthTransactions]
+    .filter((t) => t.direction === "expense")
+    .sort((a, b) => Number(b.amount) - Number(a.amount))[0];
+  const topCategory = categoryData[0];
+
   const monthLabel = new Date(currentMonth + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" });
 
   return (
@@ -397,66 +406,73 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
               <div>
                 <p className="text-xs text-[var(--text-muted)]">{t("analytics.avgDailySpend")}</p>
                 <p className="text-xl font-bold text-[var(--text-primary)]">{money(avgDailySpend)}</p>
-                <p className="text-xs text-[var(--income)]">{t("analytics.vsLastMonth")}</p>
+                {avgDailyTrend !== undefined && (
+                  <p className={`text-xs ${avgDailyTrend <= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"}`}>
+                    {t("analytics.vsLastMonthValue", { pct: `${avgDailyTrend > 0 ? "+" : ""}${avgDailyTrend}` })}
+                  </p>
+                )}
               </div>
               <div className="rounded-lg bg-[var(--secondary)] p-3">
                 <p className="text-xs text-[var(--text-muted)]">{t("analytics.largestExpense")}</p>
                 <p className="text-sm font-semibold text-[var(--text-primary)] mt-1">
-                  {monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.merchant || "N/A"}
+                  {largestExpense?.merchant || "N/A"}
                 </p>
                 <p className="text-lg font-bold text-[var(--text-primary)]">
-                  {money(Number(monthTransactions.filter((t) => t.direction === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0]?.amount || 0))}
+                  {money(Number(largestExpense?.amount || 0))}
                 </p>
               </div>
             </div>
             <div className="rounded-lg bg-[var(--secondary)] p-3">
               <p className="text-sm text-[var(--text-secondary)]">
-                {t("analytics.spendingLessTrend", { pct: totalExpenses > 0 ? "8%" : "0%" })}
+                {expenseTrend === undefined
+                  ? t("analytics.expenseFlat")
+                  : expenseTrend > 0
+                  ? t("analytics.expenseUp", { pct: expenseTrend })
+                  : t("analytics.expenseDown", { pct: Math.abs(expenseTrend) })}
               </p>
-              <button className="flex items-center gap-1 mt-2 text-sm font-medium text-[var(--primary)] hover:underline">
-                {t("analytics.viewTrendAnalysis")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </button>
             </div>
           </div>
 
           {/* Financial Insights */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <h3 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("analytics.financialInsights")}</h3>
-            <div className="space-y-4">
-              <div className="flex items-start gap-3 group cursor-pointer">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)]/10 shrink-0">
-                  <Utensils className="h-4 w-4 text-[var(--primary)]" />
+            {monthTransactions.length > 0 ? (
+              <div className="space-y-4">
+                {topCategory && (
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0" style={{ backgroundColor: topCategory.color + "1A" }}>
+                      <ArrowUpCircle className="h-4 w-4" style={{ color: topCategory.color }} />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightTopCat", { name: topCategory.name })}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightTopCatDesc", { pct: topCategory.pct })}</p>
+                    </div>
+                  </div>
+                )}
+                {largestExpense && (
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0" style={{ backgroundColor: "rgba(231,76,60,0.1)" }}>
+                      <DollarSign className="h-4 w-4 text-[var(--expense)]" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightBiggest", { merchant: largestExpense.merchant })}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightBiggestDesc", { amount: money(Number(largestExpense.amount)) })}</p>
+                    </div>
+                  </div>
+                )}
+                <div className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg shrink-0" style={{ backgroundColor: "rgba(0,184,148,0.1)" }}>
+                    <Percent className="h-4 w-4 text-[var(--income)]" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightSavings", { rate: savingsRate })}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightSavingsDesc", { saved: money(netSavings), earned: money(totalIncome) })}</p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightDining")}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightDiningDesc")}</p>
-                </div>
-                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
               </div>
-              <div className="flex items-start gap-3 group cursor-pointer">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(231,76,60,0.1)" }}>
-                  <Car className="h-4 w-4 text-[var(--expense)]" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightTransport")}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightTransportDesc")}</p>
-                </div>
-                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
-              </div>
-              <div className="flex items-start gap-3 group cursor-pointer">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(0,184,148,0.1)" }}>
-                  <Percent className="h-4 w-4 text-[var(--income)]" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{t("analytics.insightSavings", { rate: savingsRate })}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{t("analytics.insightSavingsDesc", { saved: netSavings.toLocaleString(), earned: totalIncome.toLocaleString() })}</p>
-                </div>
-                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity mt-1" />
-              </div>
-            </div>
-            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
-              {t("analytics.viewAllInsights")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </button>
+            ) : (
+              <p className="text-sm text-[var(--text-muted)] py-6 text-center">{t("common.noData")}</p>
+            )}
           </div>
         </div>
       </div>

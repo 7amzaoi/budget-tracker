@@ -185,7 +185,15 @@ export const dictionaries = {
     "analytics.insightTransport": "Transportation spending increased by 14%.",
     "analytics.insightTransportDesc": "You spent more on transport than last month.",
     "analytics.insightSavings": "Your savings rate is {rate}%.",
-    "analytics.insightSavingsDesc": "You saved ${saved} out of ${earned} earned.",
+    "analytics.insightSavingsDesc": "You saved {saved} of {earned} earned.",
+    "analytics.insightTopCat": "Top category: {name}",
+    "analytics.insightTopCatDesc": "{pct}% of this month's spending",
+    "analytics.insightBiggest": "Biggest expense: {merchant}",
+    "analytics.insightBiggestDesc": "{amount} in one transaction",
+    "analytics.expenseUp": "Spending is up {pct}% vs last month",
+    "analytics.expenseDown": "Spending is down {pct}% vs last month",
+    "analytics.expenseFlat": "Not enough history to compare yet",
+    "analytics.vsLastMonthValue": "{pct}% vs last month",
 
     // ── Goals ──
     "goals.title": "Financial Goals",
@@ -745,7 +753,15 @@ export const dictionaries = {
     "analytics.insightTransport": "زاد الإنفاق على المواصلات بنسبة 14٪.",
     "analytics.insightTransportDesc": "أنفقت على المواصلات أكثر من الشهر الماضي.",
     "analytics.insightSavings": "معدل ادخارك هو {rate}٪.",
-    "analytics.insightSavingsDesc": "ادّخرت ${saved} من أصل ${earned} من الدخل.",
+    "analytics.insightSavingsDesc": "ادّخرت {saved} من أصل {earned} من الدخل.",
+    "analytics.insightTopCat": "أعلى فئة: {name}",
+    "analytics.insightTopCatDesc": "{pct}٪ من إنفاق هذا الشهر",
+    "analytics.insightBiggest": "أكبر مصروف: {merchant}",
+    "analytics.insightBiggestDesc": "{amount} في معاملة واحدة",
+    "analytics.expenseUp": "الإنفاق ارتفع {pct}٪ عن الشهر الماضي",
+    "analytics.expenseDown": "الإنفاق انخفض {pct}٪ عن الشهر الماضي",
+    "analytics.expenseFlat": "لا يوجد سجل كافٍ للمقارنة بعد",
+    "analytics.vsLastMonthValue": "{pct}٪ عن الشهر الماضي",
 
     // ── Goals ──
     "goals.title": "الأهداف المالية",
