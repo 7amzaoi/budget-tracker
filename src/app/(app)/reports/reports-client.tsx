@@ -77,7 +77,10 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
       map[t.category] = (map[t.category] || 0) + Number(t.amount);
     });
     return Object.entries(map)
-      .map(([name, value]) => ({ name, value }))
+      .map(([cat, value]) => ({
+        name: categories[cat as keyof typeof categories]?.label || cat,
+        value,
+      }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
   }, [filtered]);
@@ -222,10 +225,10 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
             {/* Category chart */}
             {categoryData.length > 0 ? (
               <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={categoryData} layout="vertical" margin={{ left: 20 }}>
+                <BarChart data={categoryData} layout="vertical" margin={{ left: 8, right: 16 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`} />
-                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} width={90} />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false} width={130} />
                   <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} formatter={(v) => fmt(Number(v))} />
                   <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={18}>
                     {categoryData.map((_, i) => (
