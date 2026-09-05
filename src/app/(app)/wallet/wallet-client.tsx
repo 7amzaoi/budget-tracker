@@ -153,7 +153,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
 
             {/* Right: income / expenses chips */}
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+              <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
                   <ArrowDownRight className="h-4 w-4" />
                 </div>
@@ -162,7 +162,7 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
                   <p className="text-sm font-semibold tabular-nums">{money(monthIncome)}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+              <div className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3.5 py-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
                   <ArrowUpRight className="h-4 w-4" />
                 </div>

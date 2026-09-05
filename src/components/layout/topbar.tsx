@@ -73,7 +73,7 @@ export function TopBar({
     : "U";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--bg-card)]/80 backdrop-blur-sm px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--bg-card)] px-6">
       {/* Left: Title */}
       <div className="flex-1 min-w-0">
         {title && (
