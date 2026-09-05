@@ -5,10 +5,7 @@ import {
   Wallet, ArrowDownCircle, ArrowUpCircle, TrendingUp,
   ArrowRight, Utensils, Car, ShoppingBag, Zap, Music, Heart, MoreHorizontal, Coffee,
 } from "lucide-react";
-import {
-  PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
-  AreaChart, Area, XAxis, YAxis, CartesianGrid,
-} from "recharts";
+import dynamic from "next/dynamic";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import { StaggerGrid } from "@/components/motion/card-reveal";
@@ -24,6 +21,16 @@ type Transaction = Database["public"]["Tables"]["transactions"]["Row"];
 type Budget = Database["public"]["Tables"]["budgets"]["Row"];
 type Goal = Database["public"]["Tables"]["goals"]["Row"];
 type Account = Database["public"]["Tables"]["accounts"]["Row"];
+
+// Recharts is heavy — load it in a separate chunk after the page paints.
+const SpendingDonut = dynamic(() => import("./dashboard-charts").then((m) => m.SpendingDonut), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-full bg-[var(--secondary)]" />,
+});
+const CashFlowChart = dynamic(() => import("./dashboard-charts").then((m) => m.CashFlowChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-lg bg-[var(--secondary)]" />,
+});
 
 interface DashboardProps {
   userName: string;
@@ -164,33 +171,7 @@ export function DashboardClient({
 
             <div className="flex items-center gap-6">
               <div className="relative w-[180px] h-[180px] shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={donutData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={55}
-                      outerRadius={85}
-                      paddingAngle={2}
-                      dataKey="value"
-                      stroke="none"
-                    >
-                      {donutData.map((entry, i) => (
-                        <Cell key={i} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) => [money(Number(value)), ""]}
-                      contentStyle={{
-                        background: "var(--bg-card)",
-                        border: "1px solid var(--border)",
-                        borderRadius: "8px",
-                        fontSize: "13px",
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+                <SpendingDonut data={donutData} money={money} />
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-xs text-[var(--text-muted)]">{t("dashboard.totalSpending")}</span>
                   <span className="text-lg font-bold text-[var(--text-primary)]">
@@ -438,45 +419,7 @@ export function DashboardClient({
             </div>
 
             <div className="h-[160px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={cashFlowData}>
-                  <defs>
-                    <linearGradient id="cashFlowGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6C5CE7" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#6C5CE7" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis
-                    dataKey="day"
-                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => `${symbol}${v}`}
-                  />
-                  <Tooltip
-                    formatter={(value) => [money(Number(value)), t("dashboard.spendingLabel")]}
-                    contentStyle={{
-                      background: "var(--bg-card)",
-                      border: "1px solid var(--border)",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="amount"
-                    stroke="#6C5CE7"
-                    strokeWidth={2}
-                    fill="url(#cashFlowGrad)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <CashFlowChart data={cashFlowData} symbol={symbol} money={money} label={t("dashboard.spendingLabel")} />
             </div>
           </div>
         </div>
