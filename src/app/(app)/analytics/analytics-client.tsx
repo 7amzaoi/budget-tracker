@@ -294,7 +294,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "var(--text-muted)" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${symbol}${(v / 1000).toFixed(0)}K`} />
                 <Tooltip contentStyle={{ backgroundColor: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }} />
-                <Bar dataKey="amount" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={56}>
                   {monthlyData.map((entry, i) => (
                     <Cell key={i} fill={entry.isCurrent ? "#6C5CE7" : "#E5E7EB"} />
                   ))}
