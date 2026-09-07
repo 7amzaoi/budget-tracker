@@ -110,9 +110,9 @@ export function TopBar({
           <LanguageToggle />
         </div>
 
-        {/* Notifications */}
+        {/* Notifications (desktop; mobile uses the bottom-nav More sheet) */}
         <DropdownMenu>
-          <DropdownMenuTrigger className="relative rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--secondary)] transition-colors cursor-pointer">
+          <DropdownMenuTrigger className="relative hidden md:inline-flex rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--secondary)] transition-colors cursor-pointer">
             <Bell className="h-5 w-5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-[240px]">
@@ -121,9 +121,9 @@ export function TopBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* User Avatar */}
+        {/* User Avatar (desktop; mobile uses the bottom-nav More sheet) */}
         <DropdownMenu>
-          <DropdownMenuTrigger className="cursor-pointer rounded-full outline-none">
+          <DropdownMenuTrigger className="hidden md:block cursor-pointer rounded-full outline-none">
             <Avatar className="h-8 w-8">
               <AvatarImage src={user?.avatar_url || undefined} />
               <AvatarFallback className="bg-[var(--primary)] text-white text-xs font-semibold">
