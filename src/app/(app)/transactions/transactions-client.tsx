@@ -3,13 +3,11 @@
 import { useState, useMemo } from "react";
 import {
   Search, Calendar, Filter, ArrowUpDown, ChevronDown, Download,
-  ArrowDownCircle, ArrowUpCircle, TrendingUp, FileText,
+  ArrowDownCircle,
   Utensils, Car, ShoppingBag, Zap, Music, Heart, Coffee, MoreHorizontal,
   ChevronLeft, ChevronRight, MoreVertical, Pencil, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { StaggerGrid } from "@/components/motion/card-reveal";
 import { TopBar } from "@/components/layout/topbar";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -163,29 +161,14 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
     toast(t("form.saved"));
   };
 
-  // KPI values (this month)
-  const now = new Date();
-  const currentMonth = now.toISOString().slice(0, 7);
-  const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const prevMonth = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, "0")}`;
-
+  // Summary (this month)
+  const currentMonth = new Date().toISOString().slice(0, 7);
   const thisMonthTxns = txns.filter((t) => t.date.startsWith(currentMonth));
-  const prevMonthTxns = txns.filter((t) => t.date.startsWith(prevMonth));
   const sumBy = (list: Transaction[], dir: "income" | "expense") =>
     list.filter((t) => t.direction === dir).reduce((s, t) => s + Number(t.amount), 0);
-
   const totalIncome = sumBy(thisMonthTxns, "income");
   const totalExpenses = sumBy(thisMonthTxns, "expense");
   const netBalance = totalIncome - totalExpenses;
-
-  const prevIncome = sumBy(prevMonthTxns, "income");
-  const prevExpenses = sumBy(prevMonthTxns, "expense");
-  const prevNet = prevIncome - prevExpenses;
-
-  // Real month-over-month % change; undefined when there's no prior baseline
-  const pctChange = (cur: number, prev: number): number | undefined =>
-    prev === 0 ? undefined : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
-  const vsLast = t("analytics.vsLastMonth");
 
   return (
     <div className="min-h-screen">
@@ -272,47 +255,30 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
           </DropdownMenu>
         </div>
 
-        {/* KPI Cards */}
-        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KpiCard
-            label={t("transactions.totalIncome")}
-            value={totalIncome}
-            change={pctChange(totalIncome, prevIncome)}
-            changeLabel={vsLast}
-            icon={ArrowDownCircle}
-            iconColor="#00B894"
-            iconBg="rgba(0,184,148,0.12)"
-          />
-          <KpiCard
-            label={t("transactions.totalExpenses")}
-            value={totalExpenses}
-            change={pctChange(totalExpenses, prevExpenses)}
-            changeLabel={vsLast}
-            icon={ArrowUpCircle}
-            iconColor="#E74C3C"
-            iconBg="rgba(231,76,60,0.12)"
-          />
-          <KpiCard
-            label={t("transactions.netBalance")}
-            value={netBalance}
-            change={pctChange(netBalance, prevNet)}
-            changeLabel={vsLast}
-            icon={TrendingUp}
-            iconColor="#3B82F6"
-            iconBg="rgba(59,130,246,0.12)"
-          />
-          <KpiCard
-            label={t("transactions.count")}
-            value={thisMonthTxns.length}
-            format="number"
-            prefix=""
-            change={pctChange(thisMonthTxns.length, prevMonthTxns.length)}
-            changeLabel={vsLast}
-            icon={FileText}
-            iconColor="#6C5CE7"
-            iconBg="rgba(108,92,231,0.12)"
-          />
-        </StaggerGrid>
+        {/* Summary card */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+          <h2 className="text-base font-semibold text-[var(--text-primary)] mb-4">{t("reports.summary")}</h2>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="min-w-0 pe-2 border-e border-[var(--border)]">
+              <p className="text-[11px] md:text-xs text-[var(--text-muted)] truncate">{t("transactions.totalIncome")}</p>
+              <p className="text-sm md:text-xl font-bold text-[var(--income)] tabular-nums truncate">{money(totalIncome)}</p>
+            </div>
+            <div className="min-w-0 px-2 border-e border-[var(--border)]">
+              <p className="text-[11px] md:text-xs text-[var(--text-muted)] truncate">{t("transactions.totalExpenses")}</p>
+              <p className="text-sm md:text-xl font-bold text-[var(--expense)] tabular-nums truncate">-{money(totalExpenses)}</p>
+            </div>
+            <div className="min-w-0 ps-2">
+              <p className="text-[11px] md:text-xs text-[var(--text-muted)] truncate">{t("transactions.netBalance")}</p>
+              <p className="text-sm md:text-xl font-bold text-[var(--primary)] tabular-nums truncate">{money(netBalance)}</p>
+            </div>
+          </div>
+          {(totalIncome + totalExpenses) > 0 && (
+            <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-[var(--secondary)]">
+              <div className="bg-[var(--income)]" style={{ width: `${(totalIncome / (totalIncome + totalExpenses)) * 100}%` }} />
+              <div className="bg-[var(--expense)]" style={{ width: `${(totalExpenses / (totalIncome + totalExpenses)) * 100}%` }} />
+            </div>
+          )}
+        </div>
 
         {/* Tab Filter */}
         <div className="flex items-center gap-1 border-b border-[var(--border)]">
