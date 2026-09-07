@@ -70,11 +70,22 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
   const expenses = filtered.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
   const net = income - expenses;
 
-  // Top categories (expenses)
+  // Chart data changes with the selected report type.
   const categoryData = useMemo(() => {
+    // Cash flow: compare income vs expenses directly.
+    if (activeType === "cashFlow") {
+      return [
+        { name: t("reports.totalIncome"), value: income },
+        { name: t("reports.totalExpenses"), value: expenses },
+      ].filter((d) => d.value > 0);
+    }
+    const wantIncome = activeType === "incomeStatement";
+    const wantAll = activeType === "categoryReport" || activeType === "customReport";
     const map: Record<string, number> = {};
-    filtered.filter((t) => t.direction === "expense").forEach((t) => {
-      map[t.category] = (map[t.category] || 0) + Number(t.amount);
+    filtered.forEach((tx) => {
+      const isIncome = tx.direction === "income";
+      if (!wantAll && (wantIncome ? !isIncome : isIncome)) return;
+      map[tx.category] = (map[tx.category] || 0) + Number(tx.amount);
     });
     return Object.entries(map)
       .map(([cat, value]) => ({
@@ -83,7 +94,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
       }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
-  }, [filtered]);
+  }, [filtered, activeType, income, expenses, t]);
 
   const fmt = (n: number) => money(n);
 
