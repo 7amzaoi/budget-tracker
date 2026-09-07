@@ -1,14 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
-  Wallet, ArrowDownCircle, ArrowUpCircle, TrendingUp,
+  ArrowDownCircle, ArrowUpCircle, TrendingUp,
   ArrowRight, Utensils, Car, ShoppingBag, Zap, Music, Heart, MoreHorizontal, Coffee,
+  Eye, EyeOff,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { KpiCard } from "@/components/shared/kpi-card";
 import { ProgressRing } from "@/components/shared/progress-ring";
-import { StaggerGrid } from "@/components/motion/card-reveal";
+import { AnimatedCounter } from "@/components/motion/animated-counter";
 import { TopBar } from "@/components/layout/topbar";
 import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
@@ -38,6 +39,7 @@ interface DashboardProps {
   budgets: Budget[];
   goals: Goal[];
   accounts: Account[];
+  currentMonth: string;
 }
 
 const categoryIcons: Record<string, LucideIcon> = {
@@ -57,23 +59,33 @@ export function DashboardClient({
   budgets,
   goals,
   accounts,
+  currentMonth,
 }: DashboardProps) {
   const { t, locale } = useLocale();
   const { format: money, symbol } = useCurrency();
+  const [showBalance, setShowBalance] = useState(true);
 
   // ── Computed Values ──
+  const monthTxns = transactions.filter((t) => t.date.startsWith(currentMonth));
+  const prevTxns = transactions.filter((t) => !t.date.startsWith(currentMonth));
+  const sumBy = (list: Transaction[], dir: "income" | "expense") =>
+    list.filter((t) => t.direction === dir).reduce((s, t) => s + Number(t.amount), 0);
+
   const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance), 0);
-  const monthlyIncome = transactions
-    .filter((t) => t.direction === "income")
-    .reduce((sum, t) => sum + Number(t.amount), 0);
-  const monthlyExpenses = transactions
-    .filter((t) => t.direction === "expense")
-    .reduce((sum, t) => sum + Number(t.amount), 0);
+  const monthlyIncome = sumBy(monthTxns, "income");
+  const monthlyExpenses = sumBy(monthTxns, "expense");
   const netBalance = monthlyIncome - monthlyExpenses;
+
+  // Month-over-month deltas (real; undefined when no prior baseline)
+  const prevIncome = sumBy(prevTxns, "income");
+  const prevExpenses = sumBy(prevTxns, "expense");
+  const prevNet = prevIncome - prevExpenses;
+  const pctChange = (cur: number, prev: number): number | undefined =>
+    prev === 0 ? undefined : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
 
   // Spending by category
   const expensesByCategory: Record<string, number> = {};
-  transactions
+  monthTxns
     .filter((t) => t.direction === "expense")
     .forEach((t) => {
       expensesByCategory[t.category] = (expensesByCategory[t.category] || 0) + Number(t.amount);
@@ -102,7 +114,7 @@ export function DashboardClient({
 
   // Sparkline data (daily spending over the month)
   const dailySpending: Record<string, number> = {};
-  transactions
+  monthTxns
     .filter((t) => t.direction === "expense")
     .forEach((t) => {
       const day = new Date(t.date).getDate();
@@ -126,37 +138,57 @@ export function DashboardClient({
       />
 
       <div className="p-6 space-y-6">
-        {/* KPI Cards */}
-        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KpiCard
-            label={t("dashboard.totalBalance")}
-            value={totalBalance}
-            icon={Wallet}
-            iconColor="#6C5CE7"
-            iconBg="rgba(108,92,231,0.12)"
-          />
-          <KpiCard
-            label={t("dashboard.monthlyIncome")}
-            value={monthlyIncome}
-            icon={ArrowDownCircle}
-            iconColor="#00B894"
-            iconBg="rgba(0,184,148,0.12)"
-          />
-          <KpiCard
-            label={t("dashboard.monthlyExpenses")}
-            value={monthlyExpenses}
-            icon={ArrowUpCircle}
-            iconColor="#E74C3C"
-            iconBg="rgba(231,76,60,0.12)"
-          />
-          <KpiCard
-            label={t("dashboard.netBalance")}
-            value={netBalance}
-            icon={TrendingUp}
-            iconColor="#3B82F6"
-            iconBg="rgba(59,130,246,0.12)"
-          />
-        </StaggerGrid>
+        {/* Total Balance (gradient hero) */}
+        <div
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--primary)] to-[#8B7CF7] p-6 text-white"
+          style={{ boxShadow: "0 8px 32px rgba(108,92,231,0.25)" }}
+        >
+          <div className="pointer-events-none absolute -top-12 -end-10 h-44 w-44 rounded-full bg-white/10" />
+          <div className="pointer-events-none absolute -bottom-16 end-24 h-52 w-52 rounded-full bg-white/5" />
+          <div className="relative flex items-start justify-between">
+            <div>
+              <p className="text-sm text-white/75">{t("dashboard.totalBalance")}</p>
+              <p className="mt-1 text-3xl md:text-4xl font-bold tracking-tight tabular-nums">
+                {showBalance ? <AnimatedCounter value={totalBalance} /> : "••••••"}
+              </p>
+              {pctChange(netBalance, prevNet) !== undefined && (
+                <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium">
+                  {netBalance >= prevNet ? <ArrowUpCircle className="h-3.5 w-3.5" /> : <ArrowDownCircle className="h-3.5 w-3.5" />}
+                  {Math.abs(pctChange(netBalance, prevNet)!)}% {t("analytics.vsLastMonth")}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => setShowBalance((v) => !v)}
+              className="rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+              aria-label="Toggle balance visibility"
+            >
+              {showBalance ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Income / Expenses / Net */}
+        <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 md:p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+          {([
+            { label: t("dashboard.monthlyIncome"), value: monthlyIncome, change: pctChange(monthlyIncome, prevIncome), icon: ArrowDownCircle, color: "#00B894", bg: "rgba(0,184,148,0.12)", up: true },
+            { label: t("dashboard.monthlyExpenses"), value: monthlyExpenses, change: pctChange(monthlyExpenses, prevExpenses), icon: ArrowUpCircle, color: "#E74C3C", bg: "rgba(231,76,60,0.12)", up: false },
+            { label: t("dashboard.netBalance"), value: netBalance, change: pctChange(netBalance, prevNet), icon: TrendingUp, color: "#3B82F6", bg: "rgba(59,130,246,0.12)", up: true },
+          ] as const).map((s, i) => (
+            <div key={i} className={cn("min-w-0 px-1", i < 2 && "border-e border-[var(--border)]")}>
+              <div className="mb-1.5 flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: s.bg }}>
+                <s.icon className="h-4 w-4" style={{ color: s.color }} strokeWidth={1.75} />
+              </div>
+              <p className="text-[11px] md:text-xs text-[var(--text-muted)] truncate">{s.label}</p>
+              <p className="text-sm md:text-lg font-bold text-[var(--text-primary)] tabular-nums truncate">{money(s.value)}</p>
+              {s.change !== undefined && (
+                <p className={cn("text-[10px] md:text-xs font-medium", (s.up ? s.change >= 0 : s.change <= 0) ? "text-[var(--income)]" : "text-[var(--expense)]")}>
+                  {s.change > 0 ? "+" : ""}{s.change}%
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
 
         {/* Middle Row: Spending Overview + Budget Progress + Recent Transactions */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -169,7 +201,7 @@ export function DashboardClient({
               </select>
             </div>
 
-            <div className="flex items-center gap-6">
+            <div className="flex flex-col sm:flex-row items-center gap-6">
               <div className="relative w-[180px] h-[180px] shrink-0">
                 <SpendingDonut data={donutData} money={money} />
                 <div className="absolute inset-0 flex flex-col items-center justify-center">

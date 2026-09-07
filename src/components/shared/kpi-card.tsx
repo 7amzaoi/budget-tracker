@@ -49,24 +49,24 @@ export function KpiCard({
   return (
     <div
       className={cn(
-        "card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5",
+        "card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 md:p-5",
         className
       )}
       style={{ boxShadow: "var(--shadow-card)" }}
     >
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-3 md:gap-4">
         {/* Icon */}
         <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          className="flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-xl"
           style={{ backgroundColor: iconBg }}
         >
-          <Icon className="h-5 w-5" style={{ color: iconColor }} strokeWidth={1.75} />
+          <Icon className="h-4 w-4 md:h-5 md:w-5" style={{ color: iconColor }} strokeWidth={1.75} />
         </div>
 
         {/* Content */}
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-[var(--text-secondary)]">{label}</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+          <p className="text-xs md:text-sm font-medium text-[var(--text-secondary)] truncate">{label}</p>
+          <p className="mt-1 text-lg md:text-2xl font-bold text-[var(--text-primary)] tabular-nums truncate">
             <AnimatedCounter value={value} formatter={formatValue} />
           </p>
 

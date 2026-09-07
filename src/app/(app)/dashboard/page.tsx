@@ -6,8 +6,10 @@ export default async function DashboardPage() {
 
   // Auth is already enforced by middleware; RLS scopes every query to this
   // user, so we skip the extra auth.getUser() network round-trip here.
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const startOfMonth = `${currentMonth}-01T00:00:00.000Z`;
+  const now = new Date();
+  const currentMonth = now.toISOString().slice(0, 7);
+  // Fetch from the start of last month so the client can compute MoM deltas.
+  const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
 
   const [
     { data: transactions },
@@ -19,7 +21,7 @@ export default async function DashboardPage() {
     supabase
       .from("transactions")
       .select("*")
-      .gte("date", startOfMonth)
+      .gte("date", prevStart)
       .order("date", { ascending: false }),
     supabase
       .from("budgets")
@@ -37,6 +39,7 @@ export default async function DashboardPage() {
       budgets={budgets || []}
       goals={goals || []}
       accounts={accounts || []}
+      currentMonth={currentMonth}
     />
   );
 }
