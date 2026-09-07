@@ -26,7 +26,7 @@ type RangeKey = "thisMonth" | "lastMonth" | "thisYear" | "allTime";
 const CHART_COLORS = ["#6C5CE7", "#3B82F6", "#00B894", "#F59E0B", "#E74C3C", "#8B7CF7"];
 
 export function ReportsClient({ transactions }: { transactions: Transaction[] }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { format: money, symbol } = useCurrency();
   const [range, setRange] = useState<RangeKey>("thisMonth");
   const [activeType, setActiveType] = useState("incomeStatement");
@@ -88,13 +88,13 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
       map[tx.category] = (map[tx.category] || 0) + Number(tx.amount);
     });
     return Object.entries(map)
-      .map(([cat, value]) => ({
-        name: categories[cat as keyof typeof categories]?.label || cat,
-        value,
-      }))
+      .map(([cat, value]) => {
+        const c = categories[cat as keyof typeof categories];
+        return { name: (locale === "ar" ? c?.labelAr : c?.label) || cat, value };
+      })
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
-  }, [filtered, activeType, income, expenses, t]);
+  }, [filtered, activeType, income, expenses, t, locale]);
 
   const fmt = (n: number) => money(n);
 
@@ -233,8 +233,9 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
               </div>
             </div>
 
-            {/* Category chart */}
+            {/* Category chart (force LTR — Recharts mis-places labels in RTL) */}
             {categoryData.length > 0 ? (
+              <div dir="ltr">
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={categoryData} layout="vertical" margin={{ left: 8, right: 16 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
@@ -248,6 +249,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+              </div>
             ) : (
               <div className="py-16 text-center">
                 <FileText className="h-12 w-12 mx-auto text-[var(--text-muted)] mb-3" />
