@@ -7,6 +7,7 @@ import { Field, TextInput, SelectInput, TextareaInput, PrimaryButton, GhostButto
 import { useToast } from "@/components/ui/toast";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { createClient } from "@/lib/supabase/client";
+import { adjustAccountBalance, signedAmount } from "@/lib/account-balance";
 import { categories } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
@@ -115,6 +116,9 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
         const { data, error } = await supabase.from("transactions").update(payload).eq("id", transaction.id).select().single();
         if (error) throw error;
         row = data;
+        // Reverse the old effect on its account, then apply the new one.
+        await adjustAccountBalance(supabase, transaction.account_id, -signedAmount(transaction.direction, Number(transaction.amount)));
+        await adjustAccountBalance(supabase, payload.account_id, signedAmount(direction, amt));
         toast(t("form.updated"));
       } else {
         const { data: { user } } = await supabase.auth.getUser();
@@ -122,6 +126,7 @@ export function TransactionDialog({ open, onClose, transaction, defaultDirection
         const { data, error } = await supabase.from("transactions").insert({ ...payload, user_id: user.id }).select().single();
         if (error) throw error;
         row = data;
+        await adjustAccountBalance(supabase, payload.account_id, signedAmount(direction, amt));
         toast(t("form.created"));
       }
       onClose();

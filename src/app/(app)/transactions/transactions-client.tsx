@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { adjustAccountBalance, signedAmount } from "@/lib/account-balance";
 import { useOptimisticList } from "@/lib/use-optimistic-list";
 import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
@@ -74,6 +75,8 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
       toast(t("form.error"), "error");
       return;
     }
+    // Undo its effect on the linked account.
+    await adjustAccountBalance(supabase, target.account_id, -signedAmount(target.direction, Number(target.amount)));
     toast(t("form.deleted"));
   };
 
