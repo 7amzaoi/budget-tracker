@@ -189,8 +189,9 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
 
       <div className="p-6 space-y-6">
         {/* Filter Bar */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[240px] max-w-md">
+        <div className="space-y-3">
+          {/* Search row */}
+          <div className="relative">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -201,6 +202,8 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
             />
           </div>
 
+          {/* Filters row */}
+          <div className="flex flex-wrap items-center gap-2">
           {/* Date range */}
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors cursor-pointer">
@@ -253,6 +256,7 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </div>
 
         {/* Summary card */}
