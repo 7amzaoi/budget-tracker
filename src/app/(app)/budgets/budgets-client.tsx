@@ -246,9 +246,9 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
               <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("budgets.monthlySummary")}</h2>
 
-              <div className="flex items-center gap-8">
+              <div className="flex flex-col gap-6 md:flex-row md:items-center md:gap-8">
                 {/* Stats */}
-                <div className="flex items-center gap-8 flex-1">
+                <div className="flex flex-wrap items-center gap-5 md:gap-8 flex-1">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent)]">
                       <DollarSign className="h-5 w-5 text-[var(--primary)]" />
@@ -287,7 +287,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                 </div>
 
                 {/* Progress Ring */}
-                <ProgressRing value={overallPct} size={120} strokeWidth={10} color="var(--primary)">
+                <ProgressRing value={overallPct} size={120} strokeWidth={10} color="var(--primary)" className="shrink-0 self-center md:self-auto">
                   <span className="text-2xl font-bold text-[var(--text-primary)]">{overallPct}%</span>
                   <span className="text-[10px] text-[var(--text-muted)]">{t("budgets.ofBudgetUsed")}</span>
                 </ProgressRing>

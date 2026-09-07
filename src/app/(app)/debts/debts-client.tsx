@@ -152,8 +152,8 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
 
         {/* Overall Progress Banner */}
         <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-          <div className="flex items-center gap-8">
-            <ProgressRing value={overallPct} size={100} strokeWidth={9} gradient={["#E74C3C", "#00B894"]}>
+          <div className="flex items-center gap-4 md:gap-8">
+            <ProgressRing value={overallPct} size={100} strokeWidth={9} gradient={["#E74C3C", "#00B894"]} className="shrink-0">
               <span className="text-xl font-bold text-[var(--text-primary)]">{overallPct}%</span>
               <span className="text-[9px] text-[var(--text-muted)]">{t("debts.paidOffShort")}</span>
             </ProgressRing>
