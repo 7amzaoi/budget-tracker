@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import {
-  Plus, MoreVertical, Calendar, DollarSign, TrendingUp, Target,
-  ChevronDown, ArrowUp, Pencil, Trash2,
+  Plus, MoreVertical, Calendar, Target,
+  ChevronDown, ArrowUp, Pencil, Trash2, Wallet, Flag,
   Shield, Plane, Laptop, Car, GraduationCap, Home,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
@@ -158,49 +158,42 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
           {/* Main Content */}
           <div className="space-y-6">
             {/* Overall Savings Summary */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("goals.overallSummary")}</h2>
-              <div className="flex flex-col gap-6 md:flex-row md:items-center md:gap-8">
-                <div className="flex flex-wrap items-center gap-5 md:gap-8 flex-1">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent)]">
-                      <DollarSign className="h-5 w-5 text-[var(--primary)]" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">{t("goals.totalSaved")}</p>
-                      <p className="text-xl font-bold text-[var(--text-primary)]">
-                        <AnimatedCounter value={totalSaved} />
-                      </p>
-                    </div>
-                  </div>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 md:p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+              <div className="flex items-stretch gap-4 md:gap-8">
+                {/* Left: figures */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-[var(--text-muted)]">{t("goals.overallSummary")}</p>
+                  <p className="mt-1 text-2xl md:text-3xl font-bold text-[var(--text-primary)] tabular-nums">
+                    <AnimatedCounter value={totalSaved} />
+                  </p>
+                  <p className="text-sm text-[var(--text-muted)]">{t("goals.of")} {money(totalTarget)} {t("goals.goalSuffix")}</p>
 
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(0,184,148,0.12)" }}>
-                      <Target className="h-5 w-5 text-[var(--income)]" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">{t("goals.totalTarget")}</p>
-                      <p className="text-xl font-bold text-[var(--text-primary)]">
-                        <AnimatedCounter value={totalTarget} />
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(59,130,246,0.12)" }}>
-                      <TrendingUp className="h-5 w-5 text-[var(--info)]" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">{t("goals.overallProgress")}</p>
-                      <p className="text-xl font-bold text-[var(--text-primary)]">{overallPct}%</p>
-                    </div>
+                  <div className="mt-5 grid grid-cols-3 gap-2">
+                    {([
+                      { icon: Wallet, color: "var(--primary)", bg: "var(--accent)", value: money(totalSaved), label: t("goals.totalSaved") },
+                      { icon: Target, color: "var(--income)", bg: "rgba(0,184,148,0.12)", value: money(Math.max(0, totalTarget - totalSaved)), label: t("goals.totalRemaining") },
+                      { icon: Flag, color: "var(--warning)", bg: "rgba(245,158,11,0.12)", value: String(enrichedGoals.length), label: t("goals.activeGoals") },
+                    ] as const).map((s, i) => (
+                      <div key={i} className="min-w-0">
+                        <div className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: s.bg }}>
+                          <s.icon className="h-4 w-4" style={{ color: s.color }} strokeWidth={1.75} />
+                        </div>
+                        <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums truncate">{s.value}</p>
+                        <p className="text-[10px] text-[var(--text-muted)] truncate">{s.label}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                <ProgressRing value={Number(overallPct)} size={110} strokeWidth={10} color="var(--primary)" className="shrink-0 self-center md:self-auto">
-                  <span className="text-2xl font-bold text-[var(--text-primary)]">{Math.round(Number(overallPct))}%</span>
-                  <span className="text-[10px] text-[var(--text-muted)]">{t("goals.ofTotalGoal")}</span>
-                </ProgressRing>
+                <div className="w-px shrink-0 bg-[var(--border)]" />
+
+                {/* Right: ring */}
+                <div className="flex shrink-0 flex-col items-center justify-center">
+                  <ProgressRing value={Number(overallPct)} size={112} strokeWidth={10} color="var(--primary)">
+                    <span className="text-2xl font-bold text-[var(--primary)]">{Math.round(Number(overallPct))}%</span>
+                    <span className="text-[10px] text-[var(--text-muted)]">{t("goals.completed")}</span>
+                  </ProgressRing>
+                </div>
               </div>
             </div>
 
