@@ -159,41 +159,36 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
           <div className="space-y-6">
             {/* Overall Savings Summary */}
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 md:p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <div className="flex items-stretch gap-4 md:gap-8">
-                {/* Left: figures */}
+              {/* Top: total + ring */}
+              <div className="flex items-center justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-[var(--text-muted)]">{t("goals.overallSummary")}</p>
                   <p className="mt-1 text-2xl md:text-3xl font-bold text-[var(--text-primary)] tabular-nums">
                     <AnimatedCounter value={totalSaved} />
                   </p>
                   <p className="text-sm text-[var(--text-muted)]">{t("goals.of")} {money(totalTarget)} {t("goals.goalSuffix")}</p>
+                </div>
+                <ProgressRing value={Number(overallPct)} size={104} strokeWidth={9} color="var(--primary)" className="shrink-0">
+                  <span className="text-xl font-bold text-[var(--primary)]">{Math.round(Number(overallPct))}%</span>
+                  <span className="text-[10px] text-[var(--text-muted)]">{t("goals.completed")}</span>
+                </ProgressRing>
+              </div>
 
-                  <div className="mt-5 grid grid-cols-3 gap-2">
-                    {([
-                      { icon: Wallet, color: "var(--primary)", bg: "var(--accent)", value: money(totalSaved), label: t("goals.totalSaved") },
-                      { icon: Target, color: "var(--income)", bg: "rgba(0,184,148,0.12)", value: money(Math.max(0, totalTarget - totalSaved)), label: t("goals.totalRemaining") },
-                      { icon: Flag, color: "var(--warning)", bg: "rgba(245,158,11,0.12)", value: String(enrichedGoals.length), label: t("goals.activeGoals") },
-                    ] as const).map((s, i) => (
-                      <div key={i} className="min-w-0">
-                        <div className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: s.bg }}>
-                          <s.icon className="h-4 w-4" style={{ color: s.color }} strokeWidth={1.75} />
-                        </div>
-                        <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums truncate">{s.value}</p>
-                        <p className="text-[10px] text-[var(--text-muted)] truncate">{s.label}</p>
-                      </div>
-                    ))}
+              {/* Bottom: mini stats (full width) */}
+              <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-4">
+                {([
+                  { icon: Wallet, color: "var(--primary)", bg: "var(--accent)", value: money(totalSaved), label: t("goals.totalSaved") },
+                  { icon: Target, color: "var(--income)", bg: "rgba(0,184,148,0.12)", value: money(Math.max(0, totalTarget - totalSaved)), label: t("goals.totalRemaining") },
+                  { icon: Flag, color: "var(--warning)", bg: "rgba(245,158,11,0.12)", value: String(enrichedGoals.length), label: t("goals.activeGoals") },
+                ] as const).map((s, i) => (
+                  <div key={i} className="min-w-0">
+                    <div className="mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: s.bg }}>
+                      <s.icon className="h-4 w-4" style={{ color: s.color }} strokeWidth={1.75} />
+                    </div>
+                    <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums truncate">{s.value}</p>
+                    <p className="text-[10px] text-[var(--text-muted)] truncate">{s.label}</p>
                   </div>
-                </div>
-
-                <div className="w-px shrink-0 bg-[var(--border)]" />
-
-                {/* Right: ring */}
-                <div className="flex shrink-0 flex-col items-center justify-center">
-                  <ProgressRing value={Number(overallPct)} size={112} strokeWidth={10} color="var(--primary)">
-                    <span className="text-2xl font-bold text-[var(--primary)]">{Math.round(Number(overallPct))}%</span>
-                    <span className="text-[10px] text-[var(--text-muted)]">{t("goals.completed")}</span>
-                  </ProgressRing>
-                </div>
+                ))}
               </div>
             </div>
 
