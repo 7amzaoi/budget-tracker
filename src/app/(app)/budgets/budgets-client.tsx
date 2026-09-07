@@ -178,7 +178,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
             </DropdownMenu>
 
             {/* Search */}
-            <div className="relative">
+            <div className="relative hidden lg:block">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
               <input
                 type="text"
@@ -191,7 +191,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
             {/* Status filter */}
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] cursor-pointer">
+              <DropdownMenuTrigger className="hidden lg:flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] cursor-pointer">
                 <SlidersHorizontal className="h-4 w-4" />
                 {statusFilter === "all" ? t("budgets.filter")
                   : statusFilter === "onTrack" ? t("budgets.statusOnTrack")
@@ -212,7 +212,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
             {/* Sort */}
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] cursor-pointer">
+              <DropdownMenuTrigger className="hidden lg:flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] cursor-pointer">
                 <ArrowUpDown className="h-4 w-4" />
                 {t("budgets.sort")}
               </DropdownMenuTrigger>
@@ -229,10 +229,10 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
             <button
               onClick={() => setAddOpen(true)}
-              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors"
+              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-3 md:px-4 text-sm font-medium hover:bg-[var(--primary)]/90 transition-colors shrink-0"
             >
               <Plus className="h-4 w-4" />
-              {t("budgets.addNew")}
+              <span className="hidden sm:inline">{t("budgets.addNew")}</span>
             </button>
           </div>
         }
