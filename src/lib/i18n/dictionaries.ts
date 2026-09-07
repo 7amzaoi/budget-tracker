@@ -21,6 +21,7 @@ export const dictionaries = {
     "nav.archive": "Archive",
     "nav.settings": "Settings",
     "nav.help": "Help & Support",
+    "nav.more": "More",
 
     // ── Common ──
     "common.search": "Search anything...",
@@ -589,6 +590,7 @@ export const dictionaries = {
     "nav.archive": "الأرشيف",
     "nav.settings": "الإعدادات",
     "nav.help": "المساعدة والدعم",
+    "nav.more": "المزيد",
 
     // ── Common ──
     "common.search": "ابحث عن أي شيء...",

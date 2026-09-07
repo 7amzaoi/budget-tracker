@@ -73,27 +73,27 @@ export function TopBar({
     : "U";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--bg-card)] px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-card)] px-4 md:px-6">
       {/* Left: Title */}
       <div className="flex-1 min-w-0">
         {title && (
-          <div>
-            <h1 className="text-[22px] font-bold text-[var(--text-primary)] leading-tight">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg md:text-[22px] font-bold text-[var(--text-primary)] leading-tight">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-sm text-[var(--text-secondary)] mt-0.5">{subtitle}</p>
+              <p className="hidden sm:block truncate text-sm text-[var(--text-secondary)] mt-0.5">{subtitle}</p>
             )}
           </div>
         )}
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
         {/* Search */}
         <Link
           href="/transactions"
-          className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 text-sm text-[var(--text-muted)] hover:border-[var(--text-muted)] transition-colors min-w-[200px]"
+          className="hidden md:flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 text-sm text-[var(--text-muted)] hover:border-[var(--text-muted)] transition-colors min-w-[200px]"
         >
           <Search className="h-4 w-4" />
           <span>{t("common.search")}</span>
@@ -147,10 +147,10 @@ export function TopBar({
         {/* Add Transaction */}
         {showAddTransaction && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="press inline-flex items-center bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white rounded-lg gap-1.5 text-sm font-medium h-9 px-4 cursor-pointer">
+            <DropdownMenuTrigger className="press inline-flex items-center bg-[var(--primary)] hover:bg-[var(--primary)]/90 text-white rounded-lg gap-1.5 text-sm font-medium h-9 px-3 md:px-4 cursor-pointer">
                 <Plus className="h-4 w-4" />
-                {t("common.addTransaction")}
-                <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                <span className="hidden sm:inline">{t("common.addTransaction")}</span>
+                <ChevronDown className="hidden sm:inline h-3.5 w-3.5 opacity-70" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => openTxn("income")}>{t("common.addIncome")}</DropdownMenuItem>

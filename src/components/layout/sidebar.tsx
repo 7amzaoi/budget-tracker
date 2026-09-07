@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const mainNav: { labelKey: TranslationKey; href: string; icon: typeof LayoutDashboard }[] = [
+export const mainNav: { labelKey: TranslationKey; href: string; icon: typeof LayoutDashboard }[] = [
   { labelKey: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard },
   { labelKey: "nav.transactions", href: "/transactions", icon: ArrowLeftRight },
   { labelKey: "nav.wallet", href: "/wallet", icon: Wallet },
@@ -43,7 +43,7 @@ const mainNav: { labelKey: TranslationKey; href: string; icon: typeof LayoutDash
   { labelKey: "nav.archive", href: "/archive", icon: Archive },
 ];
 
-const bottomNav: { labelKey: TranslationKey; href: string; icon: typeof Settings }[] = [
+export const bottomNav: { labelKey: TranslationKey; href: string; icon: typeof Settings }[] = [
   { labelKey: "nav.settings", href: "/settings", icon: Settings },
   { labelKey: "nav.help", href: "/help", icon: HelpCircle },
 ];
@@ -96,7 +96,7 @@ export function Sidebar({ user, onSignOut }: SidebarProps) {
     : "U";
 
   return (
-    <aside className="fixed inset-y-0 start-0 z-40 flex w-[220px] flex-col border-e border-[var(--border)] bg-[var(--bg-sidebar)]">
+    <aside className="fixed inset-y-0 start-0 z-40 hidden w-[220px] flex-col border-e border-[var(--border)] bg-[var(--bg-sidebar)] lg:flex">
       {/* Logo */}
       <div className="flex h-16 items-center gap-2.5 px-5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white font-extrabold text-sm">
