@@ -121,20 +121,20 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
         subtitle={t("reports.subtitle")}
         showAddTransaction={false}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
             <button
               onClick={handleExportCsv}
-              className="press flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="press flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-2.5 md:px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <FileDown className="h-4 w-4" />
-              {t("reports.downloadCsv")}
+              <span className="hidden md:inline">{t("reports.downloadCsv")}</span>
             </button>
             <button
               onClick={handlePrint}
-              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium"
+              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-2.5 md:px-4 text-sm font-medium"
             >
               <Download className="h-4 w-4" />
-              {t("reports.downloadPdf")}
+              <span className="hidden md:inline">{t("reports.downloadPdf")}</span>
             </button>
           </div>
         }
@@ -144,7 +144,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
         {/* Report Type Cards */}
         <div>
           <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-4">{t("reports.reportTypes")}</h2>
-          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <StaggerGrid className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-4">
             {reportTypes.map((rt) => {
               const active = activeType === rt.id;
               return (
@@ -152,7 +152,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
                   key={rt.id}
                   onClick={() => setActiveType(rt.id)}
                   className={cn(
-                    "flex items-start gap-3 rounded-xl border p-4 text-start transition-all",
+                    "flex flex-col md:flex-row md:items-start gap-2 md:gap-3 rounded-xl border p-3 md:p-4 text-start transition-all",
                     active
                       ? "border-[var(--primary)] bg-[var(--accent)]/40 ring-1 ring-[var(--primary)]/30"
                       : "border-[var(--border)] bg-[var(--bg-card)] hover:border-[var(--primary)]/40"
@@ -160,14 +160,14 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
                   style={{ boxShadow: active ? undefined : "var(--shadow-card)" }}
                 >
                   <div className={cn(
-                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                    "flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-xl",
                     active ? "bg-[var(--primary)] text-white" : "bg-[var(--accent)] text-[var(--primary)]"
                   )}>
-                    <rt.icon className="h-5 w-5" strokeWidth={1.75} />
+                    <rt.icon className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.75} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t(rt.titleKey)}</h3>
-                    <p className="text-xs text-[var(--text-muted)] mt-0.5">{t(rt.descKey)}</p>
+                    <h3 className="text-[13px] md:text-sm font-semibold text-[var(--text-primary)] leading-tight">{t(rt.titleKey)}</h3>
+                    <p className="hidden md:block text-xs text-[var(--text-muted)] mt-0.5">{t(rt.descKey)}</p>
                   </div>
                 </button>
               );
