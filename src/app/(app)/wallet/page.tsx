@@ -12,12 +12,12 @@ export default async function WalletPage() {
       .from("accounts")
       .select("*")
       .order("created_at", { ascending: true }),
+    // Full month — totals sum all of these; the client slices the recent list.
     supabase
       .from("transactions")
       .select("*")
       .gte("date", `${currentMonth}-01T00:00:00.000Z`)
-      .order("date", { ascending: false })
-      .limit(20),
+      .order("date", { ascending: false }),
   ]);
 
   return (
