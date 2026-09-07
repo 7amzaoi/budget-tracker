@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Search, SlidersHorizontal, ArrowUpDown, Plus, Calendar, ChevronDown,
-  Pencil, Info, ArrowRight, Lightbulb, AlertCircle, TrendingUp,
+  Pencil, ArrowRight, Lightbulb, AlertCircle, TrendingUp,
   Utensils, Car, ShoppingBag, Zap, Music, Heart, Coffee, Plane,
   DollarSign, MoreHorizontal, MoreVertical, Trash2,
 } from "lucide-react";
@@ -243,166 +243,111 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
           {/* Main Content */}
           <div className="space-y-6">
             {/* Monthly Budget Summary */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6" style={{ boxShadow: "var(--shadow-card)" }}>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-5">{t("budgets.monthlySummary")}</h2>
-
-              <div className="flex flex-col gap-6 md:flex-row md:items-center md:gap-8">
-                {/* Stats */}
-                <div className="flex flex-wrap items-center gap-5 md:gap-8 flex-1">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent)]">
-                      <DollarSign className="h-5 w-5 text-[var(--primary)]" />
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 md:p-6" style={{ boxShadow: "var(--shadow-card)" }}>
+              <div className="flex items-stretch gap-4 md:gap-8">
+                {/* Left: figures */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-[var(--text-muted)]">{t("budgets.totalBudget")}</p>
+                  <p className="mt-1 text-2xl md:text-3xl font-bold text-[var(--text-primary)] tabular-nums">
+                    <AnimatedCounter value={totalBudget} />
+                  </p>
+                  <div className="mt-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-sm text-[var(--text-secondary)]"><span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]" />{t("budgets.spent")}</span>
+                      <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{money(totalSpent)}</span>
                     </div>
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">{t("budgets.totalBudget")}</p>
-                      <p className="text-xl font-bold text-[var(--text-primary)]">
-                        <AnimatedCounter value={totalBudget} />
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(231,76,60,0.12)" }}>
-                      <TrendingUp className="h-5 w-5 text-[var(--expense)]" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">{t("budgets.totalSpent")}</p>
-                      <p className="text-xl font-bold text-[var(--text-primary)]">
-                        <AnimatedCounter value={totalSpent} />
-                      </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-sm text-[var(--text-secondary)]"><span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]/30" />{t("budgets.remaining")}</span>
+                      <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{money(totalRemaining > 0 ? totalRemaining : 0)}</span>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ backgroundColor: "rgba(0,184,148,0.12)" }}>
-                      <DollarSign className="h-5 w-5 text-[var(--income)]" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-[var(--text-muted)]">{t("budgets.remaining")}</p>
-                      <p className="text-xl font-bold text-[var(--text-primary)]">
-                        <AnimatedCounter value={totalRemaining > 0 ? totalRemaining : 0} />
-                      </p>
-                    </div>
+                  <div className="mt-4">
+                    <p className="text-xs text-[var(--text-muted)]">{t("budgets.budgetPeriod")}</p>
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{monthLabel}</p>
                   </div>
                 </div>
 
-                {/* Progress Ring */}
-                <ProgressRing value={overallPct} size={120} strokeWidth={10} color="var(--primary)" className="shrink-0 self-center md:self-auto">
-                  <span className="text-2xl font-bold text-[var(--text-primary)]">{overallPct}%</span>
-                  <span className="text-[10px] text-[var(--text-muted)]">{t("budgets.ofBudgetUsed")}</span>
-                </ProgressRing>
-              </div>
+                <div className="w-px shrink-0 bg-[var(--border)]" />
 
-              {/* Progress bar */}
-              <div className="mt-5">
-                <div className="h-3 rounded-full bg-[var(--secondary)] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-700"
-                    style={{ width: `${Math.min(overallPct, 100)}%` }}
-                  />
-                </div>
-                <div className="flex items-center gap-1.5 mt-2 text-sm text-[var(--text-muted)]">
-                  <span>{t("budgets.spentPercent", { pct: overallPct })}</span>
-                  <Info className="h-3.5 w-3.5" />
+                {/* Right: ring + status */}
+                <div className="flex shrink-0 flex-col items-center justify-center gap-3">
+                  <ProgressRing value={overallPct} size={112} strokeWidth={10} color="var(--primary)">
+                    <span className="text-2xl font-bold text-[var(--text-primary)]">{overallPct}%</span>
+                    <span className="text-[10px] text-[var(--text-muted)]">{t("budgets.ofBudgetUsed")}</span>
+                  </ProgressRing>
+                  <span className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
+                    overallPct >= 100 ? "bg-[var(--expense-bg)] text-[var(--expense)]"
+                      : overallPct >= 90 ? "bg-[var(--warning-bg)] text-[var(--warning)]"
+                      : "bg-[var(--income-bg)] text-[var(--income)]"
+                  )}>
+                    {overallPct >= 100 ? t("budgets.statusExceeded") : overallPct >= 90 ? t("budgets.statusAlmostReached") : t("budgets.statusOnTrack")}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Budget Category Cards */}
-            <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <StaggerGrid className="grid grid-cols-1 gap-3 xl:grid-cols-2">
               {displayedBudgets.map((budget) => {
                 const cat = categories[budget.category as keyof typeof categories];
                 const IconComp = categoryIcons[budget.category] || MoreHorizontal;
                 const color = cat?.color || "#9CA3AF";
+                const ringColor = budget.pct >= 100 ? "var(--expense)" : budget.pct >= 90 ? "var(--warning)" : color;
+                const badgeCls = budget.status === "exceeded"
+                  ? "bg-[var(--expense-bg)] text-[var(--expense)]"
+                  : budget.status === "almostReached"
+                  ? "bg-[var(--warning-bg)] text-[var(--warning)]"
+                  : "bg-[var(--income-bg)] text-[var(--income)]";
+                const badgeLabel = budget.status === "exceeded"
+                  ? t("budgets.statusExceeded")
+                  : budget.status === "almostReached"
+                  ? t("budgets.statusAlmostReached")
+                  : t("budgets.statusOnTrack");
 
                 return (
                   <div
                     key={budget.id}
-                    className="card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30"
+                    className="card-interactive flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 hover:border-[var(--primary)]/30"
                     style={{ boxShadow: "var(--shadow-card)" }}
                   >
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="flex h-10 w-10 items-center justify-center rounded-lg"
-                          style={{ backgroundColor: color + "1A" }}
-                        >
-                          <IconComp className="h-5 w-5" style={{ color }} strokeWidth={1.75} />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-[var(--text-primary)]">
-                            {cat?.label || budget.category}
-                          </p>
-                          <span
-                            className={cn(
-                              "text-xs font-medium",
-                              budget.status === "almostReached"
-                                ? "text-[var(--warning)]"
-                                : budget.status === "exceeded"
-                                ? "text-[var(--expense)]"
-                                : "text-[var(--income)]"
-                            )}
-                          >
-                            {budget.status === "almostReached"
-                              ? t("budgets.statusAlmostReached")
-                              : budget.status === "exceeded"
-                              ? t("budgets.statusExceeded")
-                              : t("budgets.statusOnTrack")}
-                          </span>
-                        </div>
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer">
-                          <MoreVertical className="h-4 w-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => setEditBudget(budget)}>
-                            <Pencil className="h-4 w-4" />
-                            {t("form.edit")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setDeleteBudget(budget)} variant="destructive">
-                            <Trash2 className="h-4 w-4" />
-                            {t("form.delete")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: color + "1A" }}>
+                      <IconComp className="h-5 w-5" style={{ color }} strokeWidth={1.75} />
                     </div>
 
-                    {/* Progress ring + stats */}
-                    <div className="flex items-center gap-5">
-                      <ProgressRing
-                        value={budget.pct}
-                        size={72}
-                        strokeWidth={7}
-                        color={budget.pct >= 90 ? "var(--warning)" : color}
-                      >
-                        <span className="text-sm font-bold text-[var(--text-primary)]">{budget.pct}%</span>
-                      </ProgressRing>
-
-                      <div className="space-y-1.5 flex-1">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-[var(--text-muted)]">{t("budgets.spent")}</span>
-                          <span className="font-medium text-[var(--text-primary)]">
-                            {money(budget.spent)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-[var(--text-muted)]">{t("budgets.budget")}</span>
-                          <span className="font-medium text-[var(--text-primary)]">
-                            {money(budget.limit)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-[var(--text-muted)]">{t("budgets.remaining")}</span>
-                          <span className={cn(
-                            "font-medium",
-                            budget.remaining >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]"
-                          )}>
-                            {money(Math.abs(budget.remaining))}
-                          </span>
-                        </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{cat?.label || budget.category}</p>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer shrink-0">
+                            <MoreVertical className="h-4 w-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditBudget(budget)}>
+                              <Pencil className="h-4 w-4" />
+                              {t("form.edit")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setDeleteBudget(budget)} variant="destructive">
+                              <Trash2 className="h-4 w-4" />
+                              {t("form.delete")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
+                      <p className="mt-0.5 text-xs truncate">
+                        <span className="font-medium text-[var(--primary)]">{money(budget.spent)}</span>
+                        <span className="text-[var(--text-muted)]"> {t("budgets.spentOf")} {money(budget.limit)}</span>
+                      </p>
+                      <div className="mt-2 h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(budget.pct, 100)}%`, backgroundColor: ringColor }} />
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-center gap-1.5">
+                      <ProgressRing value={budget.pct} size={52} strokeWidth={5} color={ringColor}>
+                        <span className="text-[11px] font-bold text-[var(--text-primary)]">{budget.pct}%</span>
+                      </ProgressRing>
+                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium whitespace-nowrap", badgeCls)}>{badgeLabel}</span>
                     </div>
                   </div>
                 );
