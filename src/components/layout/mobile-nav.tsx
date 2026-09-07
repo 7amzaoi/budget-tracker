@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, ArrowLeftRight, PieChart, BarChart3, Menu, X, LogOut } from "lucide-react";
@@ -25,7 +26,9 @@ export function MobileNav({ onSignOut }: { onSignOut?: () => void }) {
   const active = (href: string) =>
     href === "/dashboard" ? pathname === "/dashboard" || pathname === "/" : pathname.startsWith(href);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <>
       {/* Bottom tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-stretch border-t border-[var(--border)] bg-[var(--bg-card)] lg:hidden">
@@ -93,6 +96,7 @@ export function MobileNav({ onSignOut }: { onSignOut?: () => void }) {
           </div>
         </div>
       )}
-    </>
+    </>,
+    document.body
   );
 }

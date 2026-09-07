@@ -31,7 +31,7 @@ export function AppShell({ children, user }: AppShellProps) {
     <ToastProvider>
       <div className="flex min-h-screen">
         <Sidebar user={user} onSignOut={handleSignOut} />
-        <main className="flex-1 pb-16 lg:ms-[220px] lg:pb-0">
+        <main className="flex-1 overflow-x-clip pb-16 lg:ms-[220px] lg:pb-0">
           <PageTransition>{children}</PageTransition>
         </main>
         <MobileNav onSignOut={handleSignOut} />

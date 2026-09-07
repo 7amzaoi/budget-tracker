@@ -105,8 +105,10 @@ export function TopBar({
         {/* Custom actions */}
         {actions}
 
-        {/* Language toggle */}
-        <LanguageToggle />
+        {/* Language toggle (desktop; on mobile it lives in Settings) */}
+        <div className="hidden md:block">
+          <LanguageToggle />
+        </div>
 
         {/* Notifications */}
         <DropdownMenu>
