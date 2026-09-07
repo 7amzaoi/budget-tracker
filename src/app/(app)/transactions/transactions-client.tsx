@@ -296,13 +296,6 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
               {tab === "all" ? t("transactions.all") : tab === "income" ? t("transactions.income") : t("transactions.expense")}
             </button>
           ))}
-
-          <div className="ms-auto flex items-center gap-2">
-            <span className="text-sm text-[var(--text-secondary)]">{t("transactions.sortBy")}</span>
-            <button className="flex items-center gap-1 text-sm font-medium text-[var(--text-primary)]">
-              {t("transactions.dateNewest")} <ChevronDown className="h-3.5 w-3.5" />
-            </button>
-          </div>
         </div>
 
         {/* Transaction Table (desktop) */}
