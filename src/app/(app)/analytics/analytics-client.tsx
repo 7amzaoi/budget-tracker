@@ -12,8 +12,6 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart,
 } from "recharts";
 import { TopBar } from "@/components/layout/topbar";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { StaggerGrid } from "@/components/motion/card-reveal";
 import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories, chartPalette } from "@/lib/tokens";
@@ -72,7 +70,6 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
   const prevIncome = prevTxns.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
   const prevExpenses = prevTxns.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
   const prevNet = prevIncome - prevExpenses;
-  const prevRate = prevIncome > 0 ? Math.round((prevNet / prevIncome) * 100) : 0;
   const pctChange = (cur: number, prev: number): number | undefined =>
     prev === 0 ? undefined : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
 
@@ -197,12 +194,28 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
 
       <div className="p-6 space-y-6">
         {/* KPI Cards */}
-        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <KpiCard label={t("analytics.totalIncome")} value={totalIncome} change={pctChange(totalIncome, prevIncome)} changeLabel={t("analytics.vsLastMonth")} icon={ArrowDownCircle} iconColor="#00B894" iconBg="rgba(0,184,148,0.12)" />
-          <KpiCard label={t("analytics.totalExpenses")} value={totalExpenses} change={pctChange(totalExpenses, prevExpenses)} changeLabel={t("analytics.vsLastMonth")} icon={ArrowUpCircle} iconColor="#E74C3C" iconBg="rgba(231,76,60,0.12)" />
-          <KpiCard label={t("analytics.netSavings")} value={netSavings} change={pctChange(netSavings, prevNet)} changeLabel={t("analytics.vsLastMonth")} icon={TrendingUp} iconColor="#3B82F6" iconBg="rgba(59,130,246,0.12)" />
-          <KpiCard label={t("analytics.savingsRate")} value={savingsRate} format="number" prefix="" change={pctChange(savingsRate, prevRate)} changeLabel={t("analytics.vsLastMonth")} icon={Percent} iconColor="#6C5CE7" iconBg="rgba(108,92,231,0.12)" suffix="%" />
-        </StaggerGrid>
+        <div className="grid grid-cols-3 gap-2 md:gap-4">
+          {([
+            { label: t("analytics.totalExpenses"), value: totalExpenses, change: pctChange(totalExpenses, prevExpenses), icon: ArrowUpCircle, color: "#E74C3C", bg: "rgba(231,76,60,0.12)", up: false },
+            { label: t("analytics.totalIncome"), value: totalIncome, change: pctChange(totalIncome, prevIncome), icon: ArrowDownCircle, color: "#00B894", bg: "rgba(0,184,148,0.12)", up: true },
+            { label: t("analytics.netSavings"), value: netSavings, change: pctChange(netSavings, prevNet), icon: TrendingUp, color: "#3B82F6", bg: "rgba(59,130,246,0.12)", up: true },
+          ] as const).map((c, i) => (
+            <div key={i} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-3 md:p-4" style={{ boxShadow: "var(--shadow-card)" }}>
+              <div className="flex items-start justify-between gap-1">
+                <p className="text-[11px] md:text-sm text-[var(--text-muted)] leading-tight">{c.label}</p>
+                <div className="flex h-7 w-7 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: c.bg }}>
+                  <c.icon className="h-3.5 w-3.5 md:h-4 md:w-4" style={{ color: c.color }} strokeWidth={1.75} />
+                </div>
+              </div>
+              <p className="mt-1.5 text-base md:text-2xl font-bold text-[var(--text-primary)] tabular-nums truncate">{money(c.value)}</p>
+              {c.change !== undefined && (
+                <p className={`mt-1 text-[10px] md:text-xs font-medium ${(c.up ? c.change >= 0 : c.change <= 0) ? "text-[var(--income)]" : "text-[var(--expense)]"}`}>
+                  {c.change > 0 ? "+" : ""}{c.change}% <span className="hidden md:inline font-normal text-[var(--text-muted)]">{t("analytics.vsLastMonth")}</span>
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
 
         {/* Row: Income vs Expenses + Spending by Category */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
