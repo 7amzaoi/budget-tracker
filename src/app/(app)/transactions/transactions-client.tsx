@@ -339,8 +339,8 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
           </div>
         </div>
 
-        {/* Transaction Table */}
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
+        {/* Transaction Table (desktop) */}
+        <div className="hidden md:block rounded-xl border border-[var(--border)] bg-[var(--bg-card)] overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
           {/* Header */}
           <div className="grid grid-cols-[120px_1fr_140px_140px_120px_100px_50px] gap-4 px-5 py-3 border-b border-[var(--border)] bg-[var(--secondary)]/50">
             {[
@@ -454,6 +454,54 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
 
           {paginated.length === 0 && (
             <div className="py-12 text-center text-sm text-[var(--text-muted)]">
+              {t("transactions.none")}
+            </div>
+          )}
+        </div>
+
+        {/* Transaction cards (mobile) */}
+        <div className="md:hidden space-y-3">
+          {paginated.map((txn) => {
+            const cat = categories[txn.category as keyof typeof categories];
+            const isIncome = txn.direction === "income";
+            const date = new Date(txn.date);
+            return (
+              <div key={txn.id} className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-3.5">
+                <div
+                  className="flex h-10 w-10 items-center justify-center rounded-full shrink-0 text-white text-sm font-bold"
+                  style={{ backgroundColor: cat?.color || "#9CA3AF" }}
+                >
+                  {txn.merchant.charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-[var(--text-primary)] truncate">{txn.merchant}</p>
+                  <p className="text-xs text-[var(--text-muted)] truncate">
+                    {cat?.label || txn.category} · {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  </p>
+                </div>
+                <div className={cn("text-sm font-semibold tabular-nums shrink-0", isIncome ? "text-[var(--income)]" : "text-[var(--text-primary)]")}>
+                  {isIncome ? "+" : "-"}{money(Number(txn.amount))}
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="text-[var(--text-muted)] cursor-pointer shrink-0">
+                    <MoreVertical className="h-4 w-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setEditTxn(txn)}>
+                      <Pencil className="h-4 w-4" />
+                      {t("form.edit")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDeleteTxn(txn)} variant="destructive">
+                      <Trash2 className="h-4 w-4" />
+                      {t("form.delete")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            );
+          })}
+          {paginated.length === 0 && (
+            <div className="py-12 text-center text-sm text-[var(--text-muted)] rounded-xl border border-[var(--border)] bg-[var(--bg-card)]">
               {t("transactions.none")}
             </div>
           )}
