@@ -182,9 +182,6 @@ export function WalletClient({ accounts, transactions }: WalletClientProps) {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("wallet.yourAccounts")}</h2>
-                <button className="text-sm font-medium text-[var(--primary)] hover:underline flex items-center gap-1">
-                  {t("wallet.manage")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                </button>
               </div>
               <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {accountItems.map((account) => {

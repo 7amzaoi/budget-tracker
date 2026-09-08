@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import {
-  ArrowDownCircle, ArrowUpCircle, TrendingUp, Percent, ChevronDown,
+  ArrowDownCircle, ArrowUpCircle, TrendingUp, Percent,
   Download, ArrowRight,
   Utensils, Car, ShoppingBag, Zap, Music, Heart, Coffee, Plane,
   DollarSign, MoreHorizontal, Lightbulb,
@@ -11,6 +11,7 @@ import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart,
 } from "recharts";
+import Link from "next/link";
 import { TopBar } from "@/components/layout/topbar";
 import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
@@ -177,10 +178,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
         showAddTransaction={false}
         actions={
           <div className="flex items-center gap-3">
-            <button className="flex items-center gap-1.5 h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
-              <span>{monthLabel}</span>
-              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-            </button>
+            <span className="hidden sm:flex items-center h-9 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)]">
+              {monthLabel}
+            </span>
             <button
               onClick={handleExport}
               className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium"
@@ -235,9 +235,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                   </div>
                 </div>
               </div>
-              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                {t("analytics.daily")} <ChevronDown className="h-3 w-3" />
-              </button>
+              <span className="text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                {t("analytics.daily")}
+              </span>
             </div>
             <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={dailyData}>
@@ -285,9 +285,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                 ))}
               </div>
             </div>
-            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+            <Link href="/reports" className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
               {t("analytics.viewFullBreakdown")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -297,9 +297,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.monthlySpending")}</h3>
-              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                {t("analytics.thisYear")} <ChevronDown className="h-3 w-3" />
-              </button>
+              <span className="text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                {t("analytics.thisYear")}
+              </span>
             </div>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={monthlyData}>
@@ -342,9 +342,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.topCategories")}</h3>
-              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                {t("analytics.amount")} <ChevronDown className="h-3 w-3" />
-              </button>
+              <span className="text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                {t("analytics.amount")}
+              </span>
             </div>
             <div className="space-y-4">
               {topCategories.map((item) => {
@@ -366,9 +366,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                 );
               })}
             </div>
-            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+            <Link href="/reports" className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
               {t("analytics.viewAllCategories")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -378,9 +378,9 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.topMerchants")}</h3>
-              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                {t("common.thisMonth")} <ChevronDown className="h-3 w-3" />
-              </button>
+              <span className="text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                {t("common.thisMonth")}
+              </span>
             </div>
             <div className="space-y-3">
               {topMerchants.map((m, i) => {
@@ -402,18 +402,18 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                 );
               })}
             </div>
-            <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+            <Link href="/transactions" className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
               {t("analytics.viewAllMerchants")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-            </button>
+            </Link>
           </div>
 
           {/* Spending Trends */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("analytics.spendingTrends")}</h3>
-              <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                {t("common.thisMonth")} <ChevronDown className="h-3 w-3" />
-              </button>
+              <span className="text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                {t("common.thisMonth")}
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>

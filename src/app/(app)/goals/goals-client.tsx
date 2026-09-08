@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   Plus, MoreVertical, Calendar, Target,
-  ChevronDown, ArrowUp, Pencil, Trash2, Wallet, Flag,
+  ArrowUp, Pencil, Trash2, Wallet, Flag,
   Shield, Plane, Laptop, Car, GraduationCap, Home,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
@@ -55,6 +55,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   const [editGoal, setEditGoal] = useState<Goal | null>(null);
   const [deleteGoal, setDeleteGoal] = useState<Goal | null>(null);
   const [contributeGoal, setContributeGoal] = useState<Goal | null>(null);
+  const [showAllActivity, setShowAllActivity] = useState(false);
 
   const handleDelete = async () => {
     if (!deleteGoal) return;
@@ -126,7 +127,7 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
   // Recent activity from contributions
   const recentActivity = [...contribItems]
     .sort((a, b) => new Date(b.contributed_at).getTime() - new Date(a.contributed_at).getTime())
-    .slice(0, 5)
+    .slice(0, showAllActivity ? undefined : 5)
     .map((c) => {
       const goal = goalItems.find((g) => g.id === c.goal_id);
     return {
@@ -312,9 +313,9 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("goals.savingsOverview")}</h3>
-                <button className="flex items-center gap-1 text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
-                  {t("goals.thisYear")} <ChevronDown className="h-3 w-3" />
-                </button>
+                <span className="text-xs text-[var(--text-muted)] border border-[var(--border)] rounded-lg px-2.5 py-1">
+                  {t("goals.thisYear")}
+                </span>
               </div>
               <ResponsiveContainer width="100%" height={160}>
                 <LineChart data={savingsOverview}>
@@ -361,7 +362,11 @@ export function GoalsClient({ goals, contributions }: GoalsClientProps) {
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("goals.recentActivity")}</h3>
-                <button className="text-xs font-medium text-[var(--primary)] hover:underline">{t("goals.viewAll")}</button>
+                {contribItems.length > 5 && (
+                  <button onClick={() => setShowAllActivity((v) => !v)} className="text-xs font-medium text-[var(--primary)] hover:underline">
+                    {showAllActivity ? t("common.showLess") : t("goals.viewAll")}
+                  </button>
+                )}
               </div>
               <div className="space-y-3">
                 {recentActivity.length > 0 ? recentActivity.map((activity) => {

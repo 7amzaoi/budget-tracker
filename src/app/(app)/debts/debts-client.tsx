@@ -59,6 +59,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
   const [editDebt, setEditDebt] = useState<Debt | null>(null);
   const [deleteDebt, setDeleteDebt] = useState<Debt | null>(null);
   const [payDebt, setPayDebt] = useState<Debt | null>(null);
+  const [showAllPayments, setShowAllPayments] = useState(false);
 
   const handleDelete = async () => {
     if (!deleteDebt) return;
@@ -116,7 +117,7 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
   }, [enrichedDebts]);
 
   // Recent payments with debt name
-  const recentPayments = payments.slice(0, 6).map((p) => {
+  const recentPayments = payments.slice(0, showAllPayments ? undefined : 6).map((p) => {
     const debt = debtItems.find((d) => d.id === p.debt_id);
     return { ...p, debtName: debt?.name || "—", debtType: debt?.type || "other" };
   });
@@ -377,7 +378,11 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("debts.recentPayments")}</h3>
-                <button className="text-xs font-medium text-[var(--primary)] hover:underline">{t("debts.viewAll")}</button>
+                {payments.length > 6 && (
+                  <button onClick={() => setShowAllPayments((v) => !v)} className="text-xs font-medium text-[var(--primary)] hover:underline">
+                    {showAllPayments ? t("common.showLess") : t("debts.viewAll")}
+                  </button>
+                )}
               </div>
               <div className="space-y-3">
                 {recentPayments.length > 0 ? recentPayments.map((p) => {

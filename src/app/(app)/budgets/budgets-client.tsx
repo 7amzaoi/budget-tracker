@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Search, SlidersHorizontal, ArrowUpDown, Plus, Calendar, ChevronDown,
   Pencil, ArrowRight, Lightbulb, AlertCircle, TrendingUp,
@@ -367,9 +368,9 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
             <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("budgets.mostExpenses")}</h3>
-                <button className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
-                  {t("common.thisMonth")} <ChevronDown className="h-3 w-3" />
-                </button>
+                <span className="text-xs text-[var(--text-muted)]">
+                  {t("common.thisMonth")}
+                </span>
               </div>
 
               <div className="space-y-4">
@@ -399,9 +400,9 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                 })}
               </div>
 
-              <button className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
+              <Link href="/reports" className="flex items-center gap-1 mt-4 text-sm font-medium text-[var(--primary)] hover:underline">
                 {t("budgets.viewFullReport")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </button>
+              </Link>
             </div>
 
             {/* Budget Insights */}
@@ -438,9 +439,9 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                         <p className="text-xs text-[var(--text-secondary)]">
                           {t("budgets.awayFromLimit", { amount: money(Math.abs(b.remaining)) })}
                         </p>
-                        <button className="text-xs font-medium text-[var(--primary)] mt-1 hover:underline flex items-center gap-1">
+                        <Link href="/transactions" className="text-xs font-medium text-[var(--primary)] mt-1 hover:underline flex items-center gap-1">
                           {t("budgets.viewDetails")} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-                        </button>
+                        </Link>
                       </div>
                     </div>
                   );

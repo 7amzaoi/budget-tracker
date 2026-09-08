@@ -478,7 +478,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
             <div id="sec-connected" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("settings.connectedAccounts")}</h3>
-                <button className="text-xs font-medium text-[var(--primary)] hover:underline">{t("settings.viewAll")}</button>
+                <button onClick={() => router.push("/wallet")} className="text-xs font-medium text-[var(--primary)] hover:underline">{t("settings.viewAll")}</button>
               </div>
               <div className="space-y-3">
                 {accounts.map((acc) => (
@@ -494,7 +494,7 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium text-[var(--income)] border border-[var(--income)]/20 rounded-full px-2.5 py-0.5">{t("settings.connected")}</span>
-                      <button className="text-[var(--text-muted)]">
+                      <button onClick={() => router.push("/wallet")} aria-label={t("settings.manage")} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                         <MoreVertical className="h-4 w-4" />
                       </button>
                     </div>
