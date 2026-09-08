@@ -50,7 +50,7 @@ const categoryIcons: Record<string, React.ComponentType<React.SVGProps<SVGSVGEle
 const PAGE_SIZE = 10;
 
 export function TransactionsClient({ transactions, accounts }: TransactionsClientProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { format: money } = useCurrency();
   const toast = useToast();
   const supabase = createClient();
@@ -230,13 +230,13 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-1.5 h-10 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors cursor-pointer">
               <Filter className="h-4 w-4" />
-              {categoryFilter === "all" ? t("transactions.categoryFilter") : categories[categoryFilter as keyof typeof categories]?.label || categoryFilter}
+              {categoryFilter === "all" ? t("transactions.categoryFilter") : (locale === "ar" ? categories[categoryFilter as keyof typeof categories]?.labelAr : categories[categoryFilter as keyof typeof categories]?.label) || categoryFilter}
               <ChevronDown className="h-3.5 w-3.5 opacity-60" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-[300px] overflow-y-auto">
               <DropdownMenuItem onClick={() => { setCategoryFilter("all"); setPage(1); }}>{t("txnfilter.allCategories")}</DropdownMenuItem>
               {Object.entries(categories).map(([key, cfg]) => (
-                <DropdownMenuItem key={key} onClick={() => { setCategoryFilter(key); setPage(1); }}>{cfg.label}</DropdownMenuItem>
+                <DropdownMenuItem key={key} onClick={() => { setCategoryFilter(key); setPage(1); }}>{locale === "ar" ? cfg.labelAr : cfg.label}</DropdownMenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -364,7 +364,7 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
                 {/* Category */}
                 <div className="flex items-center gap-2">
                   <IconComp className="h-4 w-4" style={{ color: cat?.color || "#9CA3AF" }} strokeWidth={1.75} />
-                  <span className="text-sm text-[var(--text-secondary)]">{cat?.label || txn.category}</span>
+                  <span className="text-sm text-[var(--text-secondary)]">{(locale === "ar" ? cat?.labelAr : cat?.label) || txn.category}</span>
                 </div>
 
                 {/* Account */}
@@ -442,7 +442,7 @@ export function TransactionsClient({ transactions, accounts }: TransactionsClien
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[var(--text-primary)] truncate">{txn.merchant}</p>
                   <p className="text-xs text-[var(--text-muted)] truncate">
-                    {cat?.label || txn.category} · {date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {(locale === "ar" ? cat?.labelAr : cat?.label) || txn.category} · {date.toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric" })}
                   </p>
                 </div>
                 <div className={cn("text-sm font-semibold tabular-nums shrink-0", isIncome ? "text-[var(--income)]" : "text-[var(--text-primary)]")}>

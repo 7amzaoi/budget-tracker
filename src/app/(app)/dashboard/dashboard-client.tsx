@@ -96,7 +96,7 @@ export function DashboardClient({
   const donutData = Object.entries(expensesByCategory)
     .sort((a, b) => b[1] - a[1])
     .map(([key, value]) => ({
-      name: categories[key as keyof typeof categories]?.label || key,
+      name: (locale === "ar" ? categories[key as keyof typeof categories]?.labelAr : categories[key as keyof typeof categories]?.label) || key,
       value: Number(value),
       color: categories[key as keyof typeof categories]?.color || "#9CA3AF",
     }));
@@ -294,7 +294,7 @@ export function DashboardClient({
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-[var(--text-primary)] truncate">{txn.merchant}</p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        {cat?.label || txn.category} &middot; {new Date(txn.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        {(locale === "ar" ? cat?.labelAr : cat?.label) || txn.category} &middot; {new Date(txn.date).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric", year: "numeric" })}
                       </p>
                     </div>
                     <span
@@ -344,7 +344,7 @@ export function DashboardClient({
                   <div key={budget.id} className="flex flex-col items-center text-center gap-2">
                     <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                       <IconComp className="h-3.5 w-3.5" style={{ color: cat?.color }} strokeWidth={1.75} />
-                      <span className="truncate">{cat?.label || budget.category}</span>
+                      <span className="truncate">{(locale === "ar" ? cat?.labelAr : cat?.label) || budget.category}</span>
                     </div>
                     <ProgressRing
                       percentage={pct}

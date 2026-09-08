@@ -98,14 +98,13 @@ export function DebtsClient({ debts, payments }: DebtsClientProps) {
   const debtByType = useMemo(() => {
     const map: Record<string, number> = {};
     enrichedDebts.forEach((d) => {
-      const label = d.debtType?.label || d.type;
-      map[label] = (map[label] || 0) + d.current;
+      map[d.type] = (map[d.type] || 0) + d.current;
     });
-    return Object.entries(map).map(([name, value]) => {
-      const typeKey = Object.entries(debtTypes).find(([, v]) => v.label === name)?.[0];
-      return { name, value, color: typeKey ? debtTypes[typeKey as keyof typeof debtTypes].color : "#9CA3AF" };
+    return Object.entries(map).map(([type, value]) => {
+      const cfg = debtTypes[type as keyof typeof debtTypes];
+      return { name: (locale === "ar" ? cfg?.labelAr : cfg?.label) || type, value, color: cfg?.color || "#9CA3AF" };
     });
-  }, [enrichedDebts]);
+  }, [enrichedDebts, locale]);
 
   // Monthly payment breakdown bar chart
   const paymentByDebt = useMemo(() => {

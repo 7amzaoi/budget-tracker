@@ -122,8 +122,8 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
     if (search) {
       const q = search.toLowerCase();
       list = list.filter((b) => {
-        const label = categories[b.category as keyof typeof categories]?.label || b.category;
-        return label.toLowerCase().includes(q) || b.category.toLowerCase().includes(q);
+        const cfg = categories[b.category as keyof typeof categories];
+        return (cfg?.label || "").toLowerCase().includes(q) || (cfg?.labelAr || "").includes(search) || b.category.toLowerCase().includes(q);
       });
     }
     return [...list].sort((a, b) => {
@@ -318,7 +318,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{cat?.label || budget.category}</p>
+                        <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{(locale === "ar" ? cat?.labelAr : cat?.label) || budget.category}</p>
                         <DropdownMenu>
                           <DropdownMenuTrigger className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer shrink-0">
                             <MoreVertical className="h-4 w-4" />
@@ -388,7 +388,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                       >
                         <IconComp className="h-4 w-4" style={{ color }} strokeWidth={1.75} />
                       </div>
-                      <span className="text-sm text-[var(--text-primary)] flex-1">{cat?.label || item.cat}</span>
+                      <span className="text-sm text-[var(--text-primary)] flex-1">{(locale === "ar" ? cat?.labelAr : cat?.label) || item.cat}</span>
                       <div className="text-end">
                         <p className="text-sm font-semibold text-[var(--text-primary)]">
                           {money(item.amount)}
@@ -435,7 +435,7 @@ export function BudgetsClient({ budgets, transactions, currentMonth }: BudgetsCl
                     <div key={b.id} className="flex items-start gap-2">
                       <AlertCircle className="h-4 w-4 text-[var(--warning)] mt-0.5 shrink-0" />
                       <div>
-                        <p className="text-sm font-medium text-[var(--text-primary)]">{cat?.label || b.category}</p>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">{(locale === "ar" ? cat?.labelAr : cat?.label) || b.category}</p>
                         <p className="text-xs text-[var(--text-secondary)]">
                           {t("budgets.awayFromLimit", { amount: money(Math.abs(b.remaining)) })}
                         </p>

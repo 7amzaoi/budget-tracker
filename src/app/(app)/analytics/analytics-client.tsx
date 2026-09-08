@@ -97,13 +97,14 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
     });
     return Object.entries(map)
       .map(([cat, amount]) => ({
-        name: categories[cat as keyof typeof categories]?.label || cat,
+        key: cat,
+        name: (locale === "ar" ? categories[cat as keyof typeof categories]?.labelAr : categories[cat as keyof typeof categories]?.label) || cat,
         value: amount,
         color: categories[cat as keyof typeof categories]?.color || "#9CA3AF",
         pct: totalExpenses > 0 ? ((amount / totalExpenses) * 100).toFixed(1) : "0",
       }))
       .sort((a, b) => b.value - a.value);
-  }, [monthTransactions, totalExpenses]);
+  }, [monthTransactions, totalExpenses, locale]);
 
   // Monthly spending bar chart (last 6 months)
   const monthlyData = useMemo(() => {
@@ -348,8 +349,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
             </div>
             <div className="space-y-4">
               {topCategories.map((item) => {
-                const catKey = Object.entries(categories).find(([, v]) => v.label === item.name)?.[0];
-                const IconComp = catKey ? (categoryIcons[catKey] || MoreHorizontal) : MoreHorizontal;
+                const IconComp = categoryIcons[item.key] || MoreHorizontal;
                 const barWidth = (item.value / maxCatAmount) * 100;
 
                 return (
@@ -393,7 +393,7 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-[var(--text-primary)] truncate">{m.name}</p>
-                      <p className="text-xs text-[var(--text-muted)]">{cat?.label || m.category}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{(locale === "ar" ? cat?.labelAr : cat?.label) || m.category}</p>
                     </div>
                     <span className="text-sm font-semibold text-[var(--text-primary)]">
                       {money(m.amount)}
