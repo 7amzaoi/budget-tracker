@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Cairo } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -23,6 +23,16 @@ const cairo = Cairo({
 export const metadata: Metadata = {
   title: "Budget Tracker",
   description: "Track your spending, set budgets, and reach your financial goals.",
+};
+
+// viewportFit: cover activates the iPhone safe-area insets the bottom nav uses;
+// themeColor tints the mobile browser chrome to match the page in each theme.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F5F5FA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0B12" },
+  ],
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
