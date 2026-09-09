@@ -29,7 +29,6 @@ export function AccountDialog({ open, onClose, account, onSaved }: AccountDialog
   const [name, setName] = useState("");
   const [type, setType] = useState<AccountType>("checking");
   const [institution, setInstitution] = useState("");
-  const [last4, setLast4] = useState("");
   const [balance, setBalance] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -39,13 +38,11 @@ export function AccountDialog({ open, onClose, account, onSaved }: AccountDialog
       setName(account.name);
       setType(account.type);
       setInstitution(account.institution || "");
-      setLast4(account.last4 || "");
       setBalance(String(account.balance));
     } else {
       setName("");
       setType("checking");
       setInstitution("");
-      setLast4("");
       setBalance("");
     }
   }, [open, account]);
@@ -63,7 +60,6 @@ export function AccountDialog({ open, onClose, account, onSaved }: AccountDialog
         name: name.trim(),
         type,
         institution: institution.trim(),
-        last4: last4.trim().slice(0, 4),
         balance: bal,
       };
       let row: Account | null = null;
@@ -110,14 +106,9 @@ export function AccountDialog({ open, onClose, account, onSaved }: AccountDialog
             <TextInput type="number" step="0.01" value={balance} onChange={(e) => setBalance(e.target.value)} required />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("form.institution")}>
-            <TextInput value={institution} onChange={(e) => setInstitution(e.target.value)} />
-          </Field>
-          <Field label={t("form.last4")}>
-            <TextInput value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ""))} maxLength={4} inputMode="numeric" />
-          </Field>
-        </div>
+        <Field label={t("form.institution")}>
+          <TextInput value={institution} onChange={(e) => setInstitution(e.target.value)} />
+        </Field>
         <div className="flex items-center justify-end gap-2 pt-2">
           <GhostButton type="button" onClick={onClose} disabled={loading}>{t("form.cancel")}</GhostButton>
           <PrimaryButton type="submit" loading={loading}>{isEdit ? t("form.saveChanges") : t("form.add")}</PrimaryButton>
