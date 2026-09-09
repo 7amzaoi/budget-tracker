@@ -303,31 +303,21 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">{t("settings.customAccent")}</label>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={accent}
-                      onChange={(e) => handleAccentChange(e.target.value)}
-                      className="h-10 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)]"
-                    >
-                      {ACCENTS.map((a) => (
-                        <option key={a.key} value={a.key}>{a.label}</option>
-                      ))}
-                    </select>
-                    <div className="flex items-center gap-1.5">
-                      {ACCENTS.map((a) => (
-                        <button
-                          key={a.key}
-                          type="button"
-                          onClick={() => handleAccentChange(a.key)}
-                          aria-label={a.label}
-                          className={cn(
-                            "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110",
-                            accent === a.key ? "border-[var(--text-primary)]" : "border-transparent"
-                          )}
-                          style={{ backgroundColor: a.primary }}
-                        />
-                      ))}
-                    </div>
+                  <div className="flex min-h-10 flex-wrap items-center gap-2">
+                    {ACCENTS.map((a) => (
+                      <button
+                        key={a.key}
+                        type="button"
+                        onClick={() => handleAccentChange(a.key)}
+                        aria-label={a.label}
+                        title={a.label}
+                        className={cn(
+                          "h-8 w-8 rounded-full border-2 transition-transform hover:scale-110",
+                          accent === a.key ? "border-[var(--text-primary)]" : "border-[var(--border)]"
+                        )}
+                        style={{ backgroundColor: a.primary }}
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
