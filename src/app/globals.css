@@ -241,6 +241,41 @@ optgroup {
   transform: scale(0.97);
 }
 
+/* ── Apple-style motion + materials ──────────────────────────────
+   --ease-ios: the curve iOS uses for sheets/pushes — snappy start,
+   long gentle settle (approx. a critically-damped spring). */
+:root { --ease-ios: cubic-bezier(0.32, 0.72, 0, 1); }
+
+/* Frosted translucent chrome. ONLY for small fixed strips (the bottom
+   tab bar) — never large sticky chrome, which re-blurs every scrolled
+   frame and janks. Falls back to solid when the platform can't blur or
+   the user reduced transparency. */
+.glass {
+  background: color-mix(in srgb, var(--bg-card) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--bg-card); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--bg-card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Safe-area (iPhone home indicator / notch) */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Sheet enter: materialize (rise + settle) on the iOS curve, not a linear slide */
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.animate-sheet-in { animation: sheet-in 0.4s var(--ease-ios); }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-in { animation: none; }
+}
+
 /* Respect reduced-motion everywhere: neutralize animations/transitions */
 @media (prefers-reduced-motion: reduce) {
   *,

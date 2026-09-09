@@ -60,7 +60,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Close"
           >
-            <X className="h-4.5 w-4.5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
