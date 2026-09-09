@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
-  User, Lock, Bell, Palette, DollarSign, Globe, Shield, CreditCard,
-  Smartphone, Check, Save,
-  MoreVertical,
+  User, Lock, Bell, Palette, DollarSign, Globe, CreditCard, Shield,
+  Save, MoreVertical,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TopBar } from "@/components/layout/topbar";
@@ -52,7 +51,6 @@ const settingsTabs: { id: string; target: string; labelKey: TranslationKey; desc
   { id: "notifications", target: "sec-notifications", labelKey: "settings.navNotifications", descKey: "settings.navNotificationsDesc", icon: Bell },
   { id: "security", target: "sec-security", labelKey: "settings.navSecurity", descKey: "settings.navSecurityDesc", icon: Lock },
   { id: "connected", target: "sec-connected", labelKey: "settings.navConnected", descKey: "settings.navConnectedDesc", icon: CreditCard },
-  { id: "subscription", target: "sec-subscription", labelKey: "settings.navSubscription", descKey: "settings.navSubscriptionDesc", icon: Smartphone },
 ];
 
 export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientProps) {
@@ -447,30 +445,6 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
                     {t("settings.change")}
                   </button>
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Shield className="h-4 w-4 text-[var(--text-muted)]" />
-                    <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">{t("settings.twoFactor")}</p>
-                      <p className="text-xs text-[var(--text-muted)]">{t("settings.twoFactorDesc")}</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-medium text-[var(--income)] border border-[var(--income)]/20 rounded-lg px-2.5 py-1">{t("settings.enabled")}</span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Smartphone className="h-4 w-4 text-[var(--text-muted)]" />
-                    <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">{t("settings.activeSessions")}</p>
-                      <p className="text-xs text-[var(--text-muted)]">{t("settings.activeSessionsDesc")}</p>
-                    </div>
-                  </div>
-                  <button className="text-xs font-medium border border-[var(--border)] rounded-lg px-3 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--secondary)]">
-                    {t("settings.manage")}
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -507,37 +481,6 @@ export function SettingsClient({ user, notifPrefs, accounts }: SettingsClientPro
               >
                 {t("settings.connectNew")}
               </button>
-            </div>
-
-            {/* Subscription */}
-            <div id="sec-subscription" className="scroll-mt-20 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">{t("settings.subscription")}</h3>
-                <span className="text-xs font-medium bg-[var(--primary)] text-white rounded-full px-2.5 py-0.5">{t("settings.premiumPlan")}</span>
-              </div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent)]">
-                  <Shield className="h-5 w-5 text-[var(--primary)]" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">{t("settings.premiumPlan")}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{t("settings.perMonth")}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{t("settings.nextBilling")}</p>
-                </div>
-              </div>
-
-              <button className="w-full h-9 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-sm font-medium hover:bg-[var(--accent)] transition-colors mb-4">
-                {t("settings.manageSubscription")}
-              </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                {[t("settings.featUnlimited"), t("settings.featExport"), t("settings.featAnalytics"), t("settings.featSupport"), t("settings.featCategories"), t("settings.featGoals")].map((feat) => (
-                  <div key={feat} className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                    <Check className="h-3.5 w-3.5 text-[var(--income)]" />
-                    {feat}
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>

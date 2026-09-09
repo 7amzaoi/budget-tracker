@@ -10,11 +10,11 @@ export default async function DebtsPage() {
       .from("debts")
       .select("*")
       .order("created_at", { ascending: true }),
+    // No limit: charts sum all payments; the activity list slices client-side.
     supabase
       .from("debt_payments")
       .select("*")
-      .order("paid_at", { ascending: false })
-      .limit(10),
+      .order("paid_at", { ascending: false }),
   ]);
 
   return (

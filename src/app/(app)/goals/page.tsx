@@ -10,11 +10,12 @@ export default async function GoalsPage() {
       .from("goals")
       .select("*")
       .order("created_at", { ascending: true }),
+    // No limit: the savings chart sums all contributions; the activity list
+    // slices client-side (and expands on "View all").
     supabase
       .from("goal_contributions")
       .select("*")
-      .order("contributed_at", { ascending: false })
-      .limit(10),
+      .order("contributed_at", { ascending: false }),
   ]);
 
   return (

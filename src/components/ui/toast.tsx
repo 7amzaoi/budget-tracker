@@ -27,6 +27,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const toast = useCallback((message: string, kind: ToastKind = "success") => {
+    // Light haptic on the outcome (no-op where unsupported, e.g. iOS Safari).
+    if (typeof navigator !== "undefined" && navigator.vibrate) {
+      navigator.vibrate(kind === "error" ? [25, 40, 25] : 15);
+    }
     const id = Date.now() + Math.random();
     setToasts((prev) => [...prev, { id, message, kind }]);
     setTimeout(() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
@@ -15,20 +15,25 @@ interface ModalProps {
 }
 
 const sizeMap = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-lg",
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-md",
+  lg: "sm:max-w-lg",
 };
 
+// Apple momentum projection — where a flick lands.
+const project = (v: number, d = 0.998) => (v / 1000) * d / (1 - d);
+
 export function Modal({ open, onClose, title, description, children, footer, size = "md" }: ModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const drag = useRef({ startY: 0, lastY: 0, lastT: 0, v: 0, active: false });
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    if (panelRef.current) panelRef.current.style.transform = "";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
@@ -37,20 +42,64 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 
   if (!open || typeof document === "undefined") return null;
 
+  // Drag-to-dismiss — bound to the mobile grab handle only, so the form body
+  // still scrolls and taps normally.
+  const onPointerDown = (e: React.PointerEvent) => {
+    const el = panelRef.current;
+    if (!el) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    el.style.transition = "none";
+    drag.current = { startY: e.clientY, lastY: e.clientY, lastT: performance.now(), v: 0, active: true };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const el = panelRef.current;
+    if (!el || !drag.current.active) return;
+    let dy = e.clientY - drag.current.startY;
+    if (dy < 0) dy *= 0.3; // rubber-band pulling up
+    el.style.transform = `translateY(${dy}px)`;
+    const now = performance.now();
+    const dt = now - drag.current.lastT;
+    if (dt > 0) drag.current.v = ((e.clientY - drag.current.lastY) / dt) * 1000;
+    drag.current.lastY = e.clientY;
+    drag.current.lastT = now;
+  };
+  const onPointerUp = () => {
+    const el = panelRef.current;
+    if (!el || !drag.current.active) return;
+    drag.current.active = false;
+    const tf = getComputedStyle(el).transform;
+    const currentY = tf && tf !== "none" ? new DOMMatrix(tf).m42 : 0;
+    const projected = currentY + project(drag.current.v);
+    el.style.transition = "transform 0.4s var(--ease-ios)";
+    if (projected > el.offsetHeight * 0.4) {
+      el.style.transform = "translateY(100%)";
+      el.addEventListener("transitionend", onClose, { once: true });
+    } else {
+      el.style.transform = "translateY(0px)";
+    }
+  };
+
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      {/* Overlay */}
+    <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose} />
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
-        onClick={onClose}
-      />
-      {/* Panel */}
-      <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        className={`relative w-full ${sizeMap[size]} rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-2xl animate-in fade-in zoom-in-95 duration-200`}
+        className={`modal-panel relative w-full ${sizeMap[size]} rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-2xl`}
       >
-        <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-3 border-b border-[var(--border)]">
+        {/* Grab handle — mobile only, the drag zone */}
+        <div
+          className="sm:hidden touch-none cursor-grab pt-2.5 pb-1 active:cursor-grabbing"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <div className="mx-auto h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
+        </div>
+
+        <div className="flex items-start justify-between gap-4 px-6 pt-3 sm:pt-5 pb-3 border-b border-[var(--border)]">
           <div>
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">{title}</h2>
             {description && <p className="mt-0.5 text-sm text-[var(--text-muted)]">{description}</p>}
@@ -64,10 +113,12 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           </button>
         </div>
 
-        <div className="px-6 py-4 max-h-[70vh] overflow-y-auto">{children}</div>
+        <div className="px-6 py-4 max-h-[70vh] overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
+          {children}
+        </div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-[var(--border)]">
+          <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-[var(--border)] pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
             {footer}
           </div>
         )}

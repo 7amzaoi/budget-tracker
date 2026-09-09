@@ -6,6 +6,7 @@ import { PageTransition } from "@/components/motion/page-transition";
 import { ToastProvider } from "@/components/ui/toast";
 import { Sidebar } from "./sidebar";
 import { MobileNav } from "./mobile-nav";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -35,6 +36,7 @@ export function AppShell({ children, user }: AppShellProps) {
           <PageTransition>{children}</PageTransition>
         </main>
         <MobileNav onSignOut={handleSignOut} />
+        <InstallPrompt />
       </div>
     </ToastProvider>
   );
