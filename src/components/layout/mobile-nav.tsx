@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, ArrowLeftRight, PieChart, BarChart3, Menu, X, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { lockScroll } from "@/lib/scroll-lock";
 import { useT } from "@/lib/i18n/locale-context";
 import { mainNav, bottomNav } from "./sidebar";
 
@@ -79,16 +80,13 @@ function MoreSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ startY: 0, lastY: 0, lastT: 0, v: 0, active: false });
 
-  // Close on Escape; lock body scroll while open.
+  // Ref-counted so an overlapping dialog can't leave the page frozen.
+  useEffect(() => lockScroll(), []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -123,7 +121,9 @@ function MoreSheet({
     el.style.transition = "transform 0.4s var(--ease-ios)";
     if (projected > h * 0.4) {
       el.style.transform = "translateY(100%)";
-      el.addEventListener("transitionend", onClose, { once: true });
+      // Timer, not `transitionend` — a sheet already dragged to 100% fires no
+      // transition, so the event would never arrive and the sheet would stick.
+      setTimeout(onClose, 400);
     } else {
       el.style.transform = "translateY(0px)"; // snap home
     }

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { lockScroll } from "@/lib/scroll-lock";
 
 interface ModalProps {
   open: boolean;
@@ -27,17 +28,18 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const panelRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ startY: 0, lastY: 0, lastT: 0, v: 0, active: false });
 
+  // Scroll lock. Depends only on `open` — parents pass inline arrows for
+  // onClose, so including it here would re-run this on every parent render.
+  useEffect(() => {
+    if (!open) return;
+    return lockScroll();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    if (panelRef.current) panelRef.current.style.transform = "";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   if (!open || typeof document === "undefined") return null;
@@ -73,7 +75,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     el.style.transition = "transform 0.4s var(--ease-ios)";
     if (projected > el.offsetHeight * 0.4) {
       el.style.transform = "translateY(100%)";
-      el.addEventListener("transitionend", onClose, { once: true });
+      // Fire on a timer, not `transitionend`: if the sheet was already dragged
+      // to 100% the value doesn't change, no transition runs, and the event
+      // would never fire — leaving the dialog mounted and scroll locked.
+      setTimeout(onClose, 400);
     } else {
       el.style.transform = "translateY(0px)";
     }
