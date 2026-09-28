@@ -34,23 +34,28 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Define public routes that don't require auth
-  const publicRoutes = ['/login', '/signup', '/auth/callback', '/auth/confirm'];
-  const isPublicRoute = publicRoutes.some((route) =>
-    request.nextUrl.pathname.endsWith(route)
-  );
+  const { pathname } = request.nextUrl;
+  // Exact/prefix match, never endsWith: `endsWith` would treat any path ending
+  // in "/login" (e.g. /dashboard/login) as public.
+  const matches = (routes: string[]) =>
+    routes.some((r) => pathname === r || pathname.startsWith(r + '/'));
+
+  const authRoutes = ['/login', '/signup']; // sign-in pages
+  const publicRoutes = [...authRoutes, '/auth/callback', '/auth/confirm'];
 
   // Redirect unauthenticated users to login
-  if (!user && !isPublicRoute) {
+  if (!user && !matches(publicRoutes)) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);
   }
 
-  // Redirect authenticated users away from login/signup
-  if (user && isPublicRoute) {
+  // Send signed-in users away from the sign-in pages — but never from
+  // /auth/*, which must run to complete the code exchange.
+  if (user && matches(authRoutes)) {
     const url = request.nextUrl.clone();
     url.pathname = '/dashboard';
+    url.search = '';
     return NextResponse.redirect(url);
   }
 
