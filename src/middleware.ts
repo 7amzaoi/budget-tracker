@@ -17,6 +17,6 @@ export const config = {
      * /manifest.webmanifest anonymously, and redirecting it to /login made the
      * app impossible to install as a PWA.
      */
-    '/((?!_next/static|_next/image|.*[.](?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)',
+    '/((?!_next/static|_next/image|.*[.](?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest|js)$).*)',
   ],
 };

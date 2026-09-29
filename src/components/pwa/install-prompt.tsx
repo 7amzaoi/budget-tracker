@@ -18,6 +18,14 @@ export function InstallPrompt() {
   const [isIOS, setIsIOS] = useState(false);
   const [show, setShow] = useState(false);
 
+  // Register the service worker. Chrome refuses to fire `beforeinstallprompt`
+  // without one, so without this the install button never appears.
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
   useEffect(() => {
     // Already installed, or the user dismissed it before → stay hidden.
     const standalone =
