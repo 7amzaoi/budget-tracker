@@ -11,9 +11,12 @@ export const config = {
      * Match all request paths except:
      * - _next/static (static files)
      * - _next/image (image optimization)
-     * - favicon.ico (favicon)
-     * - public folder assets
+     * - static assets and metadata files by extension
+     *
+     * .webmanifest and .ico must be excluded: the browser fetches
+     * /manifest.webmanifest anonymously, and redirecting it to /login made the
+     * app impossible to install as a PWA.
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|.*[.](?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)',
   ],
 };
