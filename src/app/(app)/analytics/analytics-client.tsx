@@ -276,12 +276,12 @@ export function AnalyticsClient({ monthTransactions, allTransactions, currentMon
                   <span className="text-[10px] text-[var(--text-muted)]">{t("analytics.totalExpenses")}</span>
                 </div>
               </div>
-              <div className="space-y-2 flex-1">
+              <div className="min-w-0 flex-1 space-y-2">
                 {categoryData.map((item) => (
                   <div key={item.name} className="flex items-center gap-2 text-xs">
                     <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="text-[var(--text-secondary)] flex-1">{item.name}</span>
-                    <span className="text-[var(--text-muted)]">{item.pct}%</span>
+                    <span className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">{item.name}</span>
+                    <span className="shrink-0 text-[var(--text-muted)] tabular-nums">{item.pct}%</span>
                   </div>
                 ))}
               </div>

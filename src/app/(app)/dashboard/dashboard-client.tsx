@@ -213,18 +213,18 @@ export function DashboardClient({
               </div>
 
               {/* Legend */}
-              <div className="flex-1 space-y-2.5">
+              <div className="min-w-0 flex-1 space-y-2.5">
                 {donutData.slice(0, 7).map((item) => (
                   <div key={item.name} className="flex items-center gap-2 text-sm">
                     <span
                       className="h-2.5 w-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: item.color }}
                     />
-                    <span className="flex-1 text-[var(--text-secondary)] truncate">{item.name}</span>
-                    <span className="font-medium text-[var(--text-primary)] tabular-nums">
+                    <span className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">{item.name}</span>
+                    <span className="shrink-0 font-medium text-[var(--text-primary)] tabular-nums">
                       {money(item.value)}
                     </span>
-                    <span className="text-xs text-[var(--text-muted)] w-10 text-end tabular-nums">
+                    <span className="w-12 shrink-0 text-end text-xs text-[var(--text-muted)] tabular-nums">
                       {totalSpending > 0 ? ((item.value / totalSpending) * 100).toFixed(1) : 0}%
                     </span>
                   </div>
