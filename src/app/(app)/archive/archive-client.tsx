@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import {
-  Calendar, TrendingUp, TrendingDown, ArrowRight, ChevronDown,
+  Calendar, TrendingUp, TrendingDown, ChevronDown,
   Download, ArrowDownCircle, ArrowUpCircle, Percent, DollarSign,
   BarChart3, FileText, Search,
+  FileDown,
+  Printer,
 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
@@ -15,6 +17,8 @@ import { StaggerGrid } from "@/components/motion/card-reveal";
 import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { exportCsv } from "@/lib/export-csv";
+import { inMonth } from "@/lib/report-data";
+import { PrintReport } from "@/components/reports/print-report";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 
@@ -31,6 +35,8 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
   const { format: money, symbol } = useCurrency();
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [searchQuery, setSearchQuery] = useState("");
+  // Month queued for printing; the print document renders it, then we clear it.
+  const [printMonth, setPrintMonth] = useState<string | null>(null);
 
   // Generate monthly data from transactions if no archives exist
   const monthlyData = useMemo(() => {
@@ -104,6 +110,25 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
   // Best/worst months
   const bestMonth = yearData.reduce((best, d) => d.net > (best?.net || -Infinity) ? d : best, yearData[0]);
   const worstMonth = yearData.reduce((worst, d) => d.net < (worst?.net || Infinity) ? d : worst, yearData[0]);
+
+  // Export one month's transactions, not the whole year.
+  const exportMonthCsv = (month: string) => {
+    const rows = transactions
+      .filter((tx) => inMonth(tx, month))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((tx) => [tx.date, tx.merchant, tx.category, tx.direction, Number(tx.amount), tx.status]);
+    exportCsv(`archive-${month}`, ["Date", "Merchant", "Category", "Direction", "Amount", "Status"], rows);
+  };
+
+  // Render the print document for this month, then open the print dialog once
+  // React has committed it.
+  const printMonthPdf = (month: string) => {
+    setPrintMonth(month);
+    setTimeout(() => {
+      window.print();
+      setPrintMonth(null);
+    }, 100);
+  };
 
   const handleExport = () => {
     const rows = [...yearData]
@@ -261,7 +286,24 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                       <p className="text-xs text-[var(--text-muted)]">{t("common.rate")}</p>
                       <p className="text-sm font-medium text-[var(--text-primary)]">{data.savingsRate}%</p>
                     </div>
-                    <ArrowRight className="hidden h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180 md:block" />
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); exportMonthCsv(data.month); }}
+                        title={`CSV — ${data.label}`}
+                        aria-label={`CSV — ${data.label}`}
+                        className="press flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      >
+                        <FileDown className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); printMonthPdf(data.month); }}
+                        title={`PDF — ${data.label}`}
+                        aria-label={`PDF — ${data.label}`}
+                        className="press flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      >
+                        <Printer className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -363,6 +405,14 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
           </div>
         </div>
       </div>
+
+      {printMonth && (
+        <PrintReport
+          title={t("archive.monthlyBreakdown")}
+          periodLabel={monthlyData.find((d) => d.month === printMonth)?.label || printMonth}
+          transactions={transactions.filter((tx) => inMonth(tx, printMonth))}
+        />
+      )}
     </div>
   );
 }

@@ -15,6 +15,8 @@ import { useCurrency } from "@/lib/i18n/currency-context";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { categories } from "@/lib/tokens";
 import { exportCsv } from "@/lib/export-csv";
+import { availableMonths, inMonth } from "@/lib/report-data";
+import { PrintReport } from "@/components/reports/print-report";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/lib/supabase/types";
 import type { TranslationKey } from "@/lib/i18n/dictionaries";
@@ -30,6 +32,9 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
   const { format: money, symbol } = useCurrency();
   const [range, setRange] = useState<RangeKey>("thisMonth");
   const [activeType, setActiveType] = useState("incomeStatement");
+  // "" = use the range chips; otherwise an exact "YYYY-MM" that overrides them.
+  const [month, setMonth] = useState("");
+  const months = useMemo(() => availableMonths(transactions), [transactions]);
 
   const reportTypes: { id: string; titleKey: TranslationKey; descKey: TranslationKey; icon: typeof FileText }[] = [
     { id: "incomeStatement", titleKey: "reports.incomeStatement", descKey: "reports.incomeStatementDesc", icon: DollarSign },
@@ -49,6 +54,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
 
   // Filter transactions by range
   const filtered = useMemo(() => {
+    if (month) return transactions.filter((tx) => inMonth(tx, month));
     const now = new Date();
     return transactions.filter((tx) => {
       const d = new Date(tx.date);
@@ -64,7 +70,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
       }
       return true;
     });
-  }, [transactions, range]);
+  }, [transactions, range, month]);
 
   const income = filtered.filter((t) => t.direction === "income").reduce((s, t) => s + Number(t.amount), 0);
   const expenses = filtered.filter((t) => t.direction === "expense").reduce((s, t) => s + Number(t.amount), 0);
@@ -96,6 +102,13 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
       .slice(0, 6);
   }, [filtered, activeType, income, expenses, t, locale]);
 
+  const monthLabel = (m: string) =>
+    new Date(m + "-01").toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" });
+  const periodLabel = month
+    ? monthLabel(month)
+    : t(ranges.find((r) => r.id === range)!.labelKey);
+  const reportTitle = t(reportTypes.find((r) => r.id === activeType)!.titleKey);
+
   const fmt = (n: number) => money(n);
 
   const handleExportCsv = () => {
@@ -107,7 +120,7 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
       Number(tx.amount),
       tx.status,
     ]);
-    exportCsv(`report-${range}`, ["Date", "Merchant", "Category", "Direction", "Amount", "Status"], rows);
+    exportCsv(`report-${month || range}`, ["Date", "Merchant", "Category", "Direction", "Amount", "Status"], rows);
   };
 
   const handlePrint = () => {
@@ -181,10 +194,10 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
           {ranges.map((r) => (
             <button
               key={r.id}
-              onClick={() => setRange(r.id)}
+              onClick={() => { setRange(r.id); setMonth(""); }}
               className={cn(
                 "h-8 rounded-lg px-3 text-sm font-medium transition-colors",
-                range === r.id
+                !month && range === r.id
                   ? "bg-[var(--primary)] text-white"
                   : "border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               )}
@@ -192,6 +205,23 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
               {t(r.labelKey)}
             </button>
           ))}
+
+          {/* Exact month overrides the range chips above */}
+          <select
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className={cn(
+              "h-8 rounded-lg border px-2 text-sm font-medium transition-colors",
+              month
+                ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                : "border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+            )}
+          >
+            <option value="">{t("reports.allMonths")}</option>
+            {months.map((m) => (
+              <option key={m} value={m}>{monthLabel(m)}</option>
+            ))}
+          </select>
         </div>
 
         {/* Preview */}
@@ -314,6 +344,8 @@ export function ReportsClient({ transactions }: { transactions: Transaction[] })
           </div>
         </div>
       </div>
+
+      <PrintReport title={reportTitle} periodLabel={periodLabel} transactions={filtered} />
     </div>
   );
 }

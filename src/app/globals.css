@@ -297,3 +297,32 @@ optgroup {
   .card-interactive:hover { transform: none; }
   .press:active:not(:disabled) { transform: none; }
 }
+
+/* ── Print / Save-as-PDF ────────────────────────────────────────
+   On screen the report document is hidden. When printing we hide the whole
+   app with `visibility` (keeps layout intact, unlike display:none on body)
+   and reveal only #print-root, so the PDF is a real report rather than a
+   screenshot of the app chrome. */
+#print-root { display: none; }
+
+@media print {
+  @page { margin: 14mm; }
+
+  html, body { background: #fff !important; }
+
+  body * { visibility: hidden; }
+
+  #print-root,
+  #print-root * { visibility: visible; }
+
+  #print-root {
+    display: block;
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: 100%;
+  }
+
+  /* Keep ink honest: print backgrounds/colors as designed. */
+  #print-root { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
