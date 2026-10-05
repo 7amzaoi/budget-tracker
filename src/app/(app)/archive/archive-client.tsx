@@ -119,8 +119,8 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
         subtitle={t("archive.subtitle")}
         showAddTransaction={false}
         actions={
-          <div className="flex items-center gap-3">
-            <div className="relative">
+          <div className="flex items-center gap-1.5 md:gap-3">
+            <div className="relative hidden md:block">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
               <input
                 type="text"
@@ -141,10 +141,10 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
             </select>
             <button
               onClick={handleExport}
-              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-4 text-sm font-medium"
+              className="press flex items-center gap-1.5 h-9 rounded-lg bg-[var(--primary)] text-white px-2.5 md:px-4 text-sm font-medium"
             >
               <Download className="h-4 w-4" />
-              {t("archive.exportYear")}
+              <span className="hidden md:inline">{t("archive.exportYear")}</span>
             </button>
           </div>
         }
@@ -152,44 +152,44 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
 
       <div className="p-6 space-y-6">
         {/* Yearly Summary Cards */}
-        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--income)]/10">
+        <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 md:p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center gap-2 md:gap-3 mb-3">
+              <div className="flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--income)]/10">
                 <ArrowDownCircle className="h-5 w-5 text-[var(--income)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.yearIncome")}</span>
+              <span className="truncate text-xs md:text-sm font-medium text-[var(--text-secondary)]">{t("archive.yearIncome")}</span>
             </div>
-            <p className="text-2xl font-bold text-[var(--text-primary)]">{money(yearIncome)}</p>
+            <p className="text-xl md:text-2xl font-bold text-[var(--text-primary)] tabular-nums truncate">{money(yearIncome)}</p>
           </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--expense)]/10">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 md:p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center gap-2 md:gap-3 mb-3">
+              <div className="flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--expense)]/10">
                 <ArrowUpCircle className="h-5 w-5 text-[var(--expense)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.yearExpenses")}</span>
+              <span className="truncate text-xs md:text-sm font-medium text-[var(--text-secondary)]">{t("archive.yearExpenses")}</span>
             </div>
-            <p className="text-2xl font-bold text-[var(--text-primary)]">{money(yearExpenses)}</p>
+            <p className="text-xl md:text-2xl font-bold text-[var(--text-primary)] tabular-nums truncate">{money(yearExpenses)}</p>
           </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--info)]/10">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 md:p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center gap-2 md:gap-3 mb-3">
+              <div className="flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--info)]/10">
                 <DollarSign className="h-5 w-5 text-[var(--info)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.netSavings")}</span>
+              <span className="truncate text-xs md:text-sm font-medium text-[var(--text-secondary)]">{t("archive.netSavings")}</span>
             </div>
-            <p className={cn("text-2xl font-bold", yearNet >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]")}>
+            <p className={cn("text-xl md:text-2xl font-bold tabular-nums truncate", yearNet >= 0 ? "text-[var(--income)]" : "text-[var(--expense)]")}>
               {money(yearNet)}
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)]/10">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-4 md:p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="flex items-center gap-2 md:gap-3 mb-3">
+              <div className="flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/10">
                 <Percent className="h-5 w-5 text-[var(--primary)]" strokeWidth={1.75} />
               </div>
-              <span className="text-sm font-medium text-[var(--text-secondary)]">{t("archive.savingsRate")}</span>
+              <span className="truncate text-xs md:text-sm font-medium text-[var(--text-secondary)]">{t("archive.savingsRate")}</span>
             </div>
-            <p className="text-2xl font-bold text-[var(--text-primary)]">{yearSavingsRate}%</p>
+            <p className="text-xl md:text-2xl font-bold text-[var(--text-primary)] tabular-nums">{yearSavingsRate}%</p>
           </div>
         </StaggerGrid>
 
@@ -224,31 +224,31 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                 className="card-interactive rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 hover:border-[var(--primary)]/30 cursor-pointer"
                 style={{ boxShadow: "var(--shadow-card)" }}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent)]">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]">
                       <Calendar className="h-6 w-6 text-[var(--primary)]" />
                     </div>
-                    <div>
-                      <h3 className="text-base font-semibold text-[var(--text-primary)]">{data.label}</h3>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">{data.label}</h3>
                       <p className="text-xs text-[var(--text-muted)]">{data.txnCount} {t("archive.transactions")}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-8">
-                    <div className="text-end">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:flex-nowrap md:gap-8">
+                    <div className="text-start md:text-end">
                       <p className="text-xs text-[var(--text-muted)]">{t("common.income")}</p>
                       <p className="text-sm font-semibold text-[var(--income)]">
                         +{money(data.income)}
                       </p>
                     </div>
-                    <div className="text-end">
+                    <div className="text-start md:text-end">
                       <p className="text-xs text-[var(--text-muted)]">{t("common.expenses")}</p>
                       <p className="text-sm font-semibold text-[var(--expense)]">
                         -{money(data.expenses)}
                       </p>
                     </div>
-                    <div className="text-end min-w-[100px]">
+                    <div className="text-start md:text-end md:min-w-[100px]">
                       <p className="text-xs text-[var(--text-muted)]">{t("common.net")}</p>
                       <p className={cn(
                         "text-sm font-bold",
@@ -257,11 +257,11 @@ export function ArchiveClient({ archives, transactions }: ArchiveClientProps) {
                         {money(data.net)}
                       </p>
                     </div>
-                    <div className="text-end">
+                    <div className="text-start md:text-end">
                       <p className="text-xs text-[var(--text-muted)]">{t("common.rate")}</p>
                       <p className="text-sm font-medium text-[var(--text-primary)]">{data.savingsRate}%</p>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-[var(--text-muted)] rtl:rotate-180" />
+                    <ArrowRight className="hidden h-4 w-4 shrink-0 text-[var(--text-muted)] rtl:rotate-180 md:block" />
                   </div>
                 </div>
               </div>
